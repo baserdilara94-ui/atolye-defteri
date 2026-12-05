@@ -54,13 +54,20 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
   const GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
   const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
-  const CATS = {
-    cam: 'Camlar',
-    ayna: 'Aynalar',
-    alu: 'Alüminyum'
+  const UNITS = {
+    m2: ['m²', 'Metrekare (en × boy)'],
+    m: ['m', 'Metre / metretül'],
+    m3: ['m³', 'Metreküp (en × boy × kalınlık)'],
+    kg: ['kg', 'Kilogram'],
+    adet: ['adet', 'Adet'],
+    lt: ['lt', 'Litre'],
+    paket: ['paket', 'Paket / kutu'],
+    saat: ['saat', 'Saat (işçilik)']
   };
-  const unitOf = m => m.cat === 'alu' ? 'm' : 'm²';
-  const qtyTxt = (m, q) => m.cat === 'alu' ? `${num(q)} m (${num(q / 6, 1)} boy)` : `${num(q)} m²`;
+  const unitOf = m => (UNITS[m.unit] || [m.unit || ''])[0];
+  const tracks = m => m.track !== false;
+  const qtyTxt = (m, q) => m.unit === 'm' && m.barLen ? `${num(q)} m (${num(q / m.barLen, 1)} boy)` : `${num(q)} ${unitOf(m)}`;
+  const catName = (db, id) => db.categories.find(c => c.id === id)?.name || 'Diğer';
   const waPhone = p => {
     let d = String(p || '').replace(/\D/g, '');
     if (d.startsWith('0')) d = d.slice(1);
@@ -69,8 +76,106 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
   };
   const waLink = (p, t) => `https://wa.me/${waPhone(p)}?text=${encodeURIComponent(t)}`;
   const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toLocaleUpperCase('tr');
-  const CATALOG = [['cam', '4mm Düz Cam', 380, 64, 20, 120], ['cam', '6mm Düz Cam', 520, 38, 15, 80], ['cam', '4mm Temperli Cam', 650, 30, 10, 60], ['cam', '6mm Temperli Cam', 820, 24, 10, 50], ['cam', '8mm Temperli Cam', 1050, 18, 8, 40], ['cam', '4+12+4 Isıcam', 980, 26, 10, 50], ['cam', '4+4 Lamine Cam', 1150, 14, 6, 30], ['cam', '4mm Buzlu/Kumlu Cam', 490, 22, 8, 40], ['cam', '4mm Reflekte Füme/Bronz Cam', 610, 16, 8, 40], ['ayna', '4mm Flotal Gümüş Ayna', 550, 8, 15, 60], ['ayna', '6mm Flotal Ayna', 720, 20, 8, 40], ['ayna', '4mm Füme Ayna', 690, 15, 6, 30], ['ayna', '4mm Bronz Ayna', 710, 12, 6, 30], ['ayna', '4mm Antik Eskitme Ayna', 1100, 9, 4, 20], ['ayna', '4mm Baklava Dilimli/Bizoteli Ayna', 1350, 7, 3, 15]];
-  const ALU = [['60x40 Kutu Profil', .95, 145, 152, 96, 36, 180], ['40x40 Kutu Profil', .78, 120, 153, 18, 36, 150], ['C60 Sürme Rayı', 1.35, 215, 159, 54, 24, 120], ['Aldoks Kasa Profili', 1.2, 195, 162, 60, 24, 120], ['Ø50 Küpeşte Borusu', 1.1, 175, 159, 42, 18, 90], ['Cam Balkon Baza Profili', 1.45, 230, 158, 48, 24, 120], ['20x20 Köşebent', .32, 52, 162, 120, 30, 180]];
+  const CAM_ITEMS = [[0, '4mm Düz Cam', 'm2', 380, 64, 20, 120], [0, '6mm Düz Cam', 'm2', 520, 38, 15, 80], [0, '4mm Temperli Cam', 'm2', 650, 30, 10, 60], [0, '6mm Temperli Cam', 'm2', 820, 24, 10, 50], [0, '8mm Temperli Cam', 'm2', 1050, 18, 8, 40], [0, '4+12+4 Isıcam', 'm2', 980, 26, 10, 50], [0, '4+4 Lamine Cam', 'm2', 1150, 14, 6, 30], [0, '4mm Buzlu/Kumlu Cam', 'm2', 490, 22, 8, 40], [0, '4mm Reflekte Füme/Bronz Cam', 'm2', 610, 16, 8, 40], [1, '4mm Flotal Gümüş Ayna', 'm2', 550, 8, 15, 60], [1, '6mm Flotal Ayna', 'm2', 720, 20, 8, 40], [1, '4mm Füme Ayna', 'm2', 690, 15, 6, 30], [1, '4mm Bronz Ayna', 'm2', 710, 12, 6, 30], [1, '4mm Antik Eskitme Ayna', 'm2', 1100, 9, 4, 20], [1, '4mm Baklava Dilimli/Bizoteli Ayna', 'm2', 1350, 7, 3, 15], ...[['60x40 Kutu Profil', .95, 145, 152, 96, 36, 180], ['40x40 Kutu Profil', .78, 120, 153, 18, 36, 150], ['C60 Sürme Rayı', 1.35, 215, 159, 54, 24, 120], ['Aldoks Kasa Profili', 1.2, 195, 162, 60, 24, 120], ['Ø50 Küpeşte Borusu', 1.1, 175, 159, 42, 18, 90], ['Cam Balkon Baza Profili', 1.45, 230, 158, 48, 24, 120], ['20x20 Köşebent', .32, 52, 162, 120, 30, 180]].map(r => [2, r[0], 'm', r[2], r[4], r[5], r[6], {
+    kgm: r[1],
+    priceKg: r[3],
+    barLen: 6
+  }])];
+  const TPL = [{
+    id: 'cam',
+    name: 'Cam, Ayna & Alüminyum',
+    icon: 'Square',
+    cats: [['cam', 'Camlar'], ['ayna', 'Aynalar'], ['alu', 'Alüminyum']],
+    items: CAM_ITEMS
+  }, {
+    id: 'mobilya',
+    name: 'Mobilya & Marangoz',
+    icon: 'Armchair',
+    cats: [['k1', 'Levhalar'], ['k2', 'Kenar Bandı'], ['k3', 'Hırdavat'], ['k4', 'İşçilik']],
+    items: [[0, '18mm Suntalam Beyaz', 'm2', 420, 60, 20, 120], [0, '18mm MDF Lam', 'm2', 610, 40, 15, 90], [0, '8mm MDF Lam', 'm2', 380, 30, 10, 60], [0, '4mm Duralit Arkalık', 'm2', 140, 50, 15, 100], [1, '0,8mm PVC Bant 22mm', 'm', 6, 300, 100, 1000], [1, '2mm PVC Bant 22mm', 'm', 14, 150, 60, 500], [2, 'Frenli Menteşe', 'adet', 45, 120, 40, 300], [2, 'Teleskopik Ray 45cm (takım)', 'adet', 180, 30, 10, 80], [2, 'Kulp 128mm', 'adet', 35, 80, 20, 200], [2, 'Montaj Vidası 4x40 (kutu)', 'paket', 160, 12, 4, 30], [3, 'Montaj İşçiliği', 'saat', 450, null]]
+  }, {
+    id: 'elektrik',
+    name: 'Elektrik',
+    icon: 'Zap',
+    cats: [['k1', 'Kablolar'], ['k2', 'Malzemeler'], ['k3', 'Boru & Kanal'], ['k4', 'İşçilik']],
+    items: [[0, 'NYA 2,5 mm² Kablo', 'm', 18, 500, 100, 1500], [0, 'NYM 3x2,5 Kablo', 'm', 52, 200, 50, 600], [0, 'TTR 3x1,5 Kablo', 'm', 38, 150, 50, 500], [1, 'Topraklı Priz', 'adet', 85, 60, 20, 150], [1, 'Anahtar (Komütatör)', 'adet', 75, 50, 15, 120], [1, 'Otomatik Sigorta 16A', 'adet', 120, 40, 10, 100], [1, 'Kaçak Akım Rölesi 40A', 'adet', 650, 8, 3, 20], [1, 'LED Panel 60x60', 'adet', 520, 12, 4, 30], [2, 'Spiral Boru 16mm', 'm', 9, 300, 100, 800], [2, 'Kablo Kanalı 40x16', 'm', 28, 80, 30, 200, {
+      barLen: 2
+    }], [3, 'Elektrik İşçiliği', 'saat', 600, null]]
+  }, {
+    id: 'tesisat',
+    name: 'Su & Doğalgaz Tesisatı',
+    icon: 'Droplet',
+    cats: [['k1', 'Borular'], ['k2', 'Ek Parçalar'], ['k3', 'Vitrifiye & Armatür'], ['k4', 'İşçilik']],
+    items: [[0, 'PPR Boru 20mm', 'm', 32, 200, 60, 400, {
+      barLen: 4
+    }], [0, 'PPR Boru 25mm', 'm', 48, 120, 40, 300, {
+      barLen: 4
+    }], [0, 'PVC Atık Su Borusu 100mm', 'm', 95, 60, 20, 120, {
+      barLen: 3
+    }], [1, 'PPR Dirsek 20mm', 'adet', 8, 200, 50, 500], [1, 'PPR Te 20mm', 'adet', 10, 150, 50, 400], [1, 'Küresel Vana 1/2"', 'adet', 140, 30, 10, 60], [2, 'Lavabo Bataryası', 'adet', 1250, 6, 2, 15], [2, 'Gömme Rezervuar Takımı', 'adet', 4800, 3, 1, 8], [3, 'Tesisat İşçiliği', 'saat', 650, null]]
+  }, {
+    id: 'boya',
+    name: 'Boya & Yalıtım',
+    icon: 'PaintRoller',
+    cats: [['k1', 'Boyalar'], ['k2', 'Yalıtım'], ['k3', 'Sarf Malzeme'], ['k4', 'Uygulama']],
+    items: [[0, 'İç Cephe Silikonlu Boya', 'lt', 160, 120, 40, 300], [0, 'Dış Cephe Boyası', 'lt', 210, 80, 30, 200], [0, 'Astar', 'lt', 95, 60, 20, 150], [1, '5 cm EPS Mantolama Levhası', 'm2', 145, 200, 60, 500], [1, 'Taşyünü Levha 5 cm', 'm2', 230, 80, 30, 200], [2, 'Boya Rulosu 25cm', 'adet', 120, 20, 6, 50], [2, 'Maskeleme Bandı', 'paket', 45, 30, 10, 80], [3, 'İç Cephe Boya Uygulaması', 'm2', 120, null], [3, 'Mantolama Uygulaması', 'm2', 450, null]]
+  }, {
+    id: 'demir',
+    name: 'Demir & Metal Doğrama',
+    icon: 'Hammer',
+    cats: [['k1', 'Profiller'], ['k2', 'Sac & Lama'], ['k3', 'Sarf Malzeme'], ['k4', 'İşçilik']],
+    items: [[0, '40x40x2 Kutu Profil', 'm', 165, 72, 24, 180, {
+      kgm: 2.29,
+      priceKg: 72,
+      barLen: 6
+    }], [0, '30x30x2 Kutu Profil', 'm', 120, 60, 24, 150, {
+      kgm: 1.67,
+      priceKg: 72,
+      barLen: 6
+    }], [0, 'NPU 80', 'm', 340, 36, 12, 90, {
+      kgm: 8.64,
+      priceKg: 39,
+      barLen: 6
+    }], [1, '40x5 Lama', 'm', 70, 48, 18, 120, {
+      kgm: 1.57,
+      priceKg: 45,
+      barLen: 6
+    }], [1, '2mm DKP Sac', 'm2', 1100, 20, 6, 40], [2, 'Kaynak Elektrodu 2,5mm', 'paket', 420, 10, 3, 25], [2, 'Kesme Taşı 115mm', 'adet', 25, 60, 20, 150], [3, 'Kaynak İşçiliği', 'saat', 700, null]]
+  }, {
+    id: 'oto',
+    name: 'Oto Servis',
+    icon: 'Car',
+    cats: [['k1', 'Yedek Parça'], ['k2', 'Yağ & Sıvılar'], ['k3', 'İşçilik']],
+    items: [[0, 'Yağ Filtresi', 'adet', 250, 20, 6, 40], [0, 'Hava Filtresi', 'adet', 300, 15, 5, 30], [0, 'Fren Balatası (takım)', 'adet', 1400, 8, 3, 16], [0, 'Silecek Süpürgesi', 'adet', 350, 12, 4, 24], [1, '5W-30 Motor Yağı', 'lt', 420, 60, 20, 120], [1, 'Antifriz', 'lt', 140, 40, 10, 80], [2, 'Mekanik İşçilik', 'saat', 900, null]]
+  }, {
+    id: 'genel',
+    name: 'Diğer / Boş başla',
+    icon: 'Store',
+    cats: [['k1', 'Malzemeler'], ['k2', 'Hizmetler']],
+    items: []
+  }];
+  const mkItem = ([ci, name, unit, price, stock, cr, max, ex], cats, id) => ({
+    id,
+    catId: cats[ci].id,
+    name,
+    unit,
+    price,
+    track: stock != null,
+    stock: stock ?? 0,
+    critical: cr ?? 0,
+    max: max ?? 1,
+    ...(ex || {})
+  });
+  const buildCatalog = tpl => {
+    const categories = tpl.cats.map(([id, name]) => ({
+      id,
+      name
+    }));
+    return {
+      categories,
+      materials: tpl.items.map((r, i) => mkItem(r, categories, 'm' + (i + 1)))
+    };
+  };
   const DEMO_USERS = [{
     id: 'u1',
     name: 'Mehmet Usta'
@@ -81,6 +186,25 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     id: 'u3',
     name: 'Emre (Çırak)'
   }];
+  const emptyDb = () => ({
+    settings: {
+      shop: '',
+      phone: '',
+      supplier: '',
+      pin: '1234',
+      workerLabel: 'Usta',
+      sector: '',
+      setupDone: false
+    },
+    users: [],
+    categories: [],
+    materials: [],
+    customers: [],
+    transactions: [],
+    jobs: [],
+    stockLogs: [],
+    orders: []
+  });
   function demo() {
     const now = new Date();
     const at = (off, h, m = 0) => {
@@ -90,25 +214,10 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       return d.toISOString();
     };
     const md = (day, h) => new Date(now.getFullYear(), now.getMonth(), Math.min(day, Math.max(1, now.getDate() - 1)), h, 15).toISOString();
-    const materials = [...CATALOG.map((r, i) => ({
-      id: 'm' + (i + 1),
-      cat: r[0],
-      name: r[1],
-      price: r[2],
-      stock: r[3],
-      critical: r[4],
-      max: r[5]
-    })), ...ALU.map((r, i) => ({
-      id: 'm' + (16 + i),
-      cat: 'alu',
-      name: r[0],
-      kgm: r[1],
-      price: r[2],
-      priceKg: r[3],
-      stock: r[4],
-      critical: r[5],
-      max: r[6]
-    }))];
+    const {
+      categories,
+      materials
+    } = buildCatalog(TPL[0]);
     const customers = [{
       id: 'c1',
       name: 'Ahmet Yılmaz',
@@ -195,12 +304,17 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     return {
       settings: {
         shop: 'Usta Cam & Alüminyum',
+        phone: '',
         supplier: '0532 555 00 99',
-        pin: '1234'
+        pin: '1234',
+        workerLabel: 'Usta',
+        sector: 'cam',
+        setupDone: true
       },
       users: DEMO_USERS.map(u => ({
         ...u
       })),
+      categories,
       materials,
       customers,
       transactions,
@@ -209,32 +323,66 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       orders
     };
   }
-  const KEY = 'atolye_defteri_v2',
-    OLD = 'atolye_defteri_v1';
+  const KEY = 'atolye_defteri_v3',
+    OLDKEYS = ['atolye_defteri_v2', 'atolye_defteri_v1'];
+  const migrate = d => {
+    if (d.categories) return {
+      ...emptyDb(),
+      ...d,
+      settings: {
+        ...emptyDb().settings,
+        setupDone: true,
+        ...d.settings
+      }
+    };
+    return {
+      ...emptyDb(),
+      ...d,
+      users: d.users || DEMO_USERS.map(u => ({
+        ...u
+      })),
+      orders: d.orders || [],
+      settings: {
+        ...emptyDb().settings,
+        ...d.settings,
+        workerLabel: 'Usta',
+        sector: 'cam',
+        setupDone: true
+      },
+      categories: TPL[0].cats.map(([id, name]) => ({
+        id,
+        name
+      })),
+      materials: (d.materials || []).map(({
+        cat,
+        ...m
+      }) => ({
+        ...m,
+        catId: cat,
+        unit: cat === 'alu' ? 'm' : 'm2',
+        track: true,
+        ...(cat === 'alu' ? {
+          barLen: 6
+        } : {})
+      }))
+    };
+  };
   const load = () => {
     try {
       const s = localStorage.getItem(KEY);
       if (s) {
         const d = JSON.parse(s);
-        if (d && d.materials) return d;
+        if (d && d.settings) return migrate(d);
       }
-      const o = localStorage.getItem(OLD);
-      if (o) {
-        const d = JSON.parse(o);
-        if (d && d.materials) return {
-          ...d,
-          settings: {
-            pin: '1234',
-            ...d.settings
-          },
-          users: DEMO_USERS.map(u => ({
-            ...u
-          })),
-          orders: []
-        };
+      for (const k of OLDKEYS) {
+        const o = localStorage.getItem(k);
+        if (o) {
+          const d = JSON.parse(o);
+          if (d && d.materials) return migrate(d);
+        }
       }
     } catch (e) {}
-    return demo();
+    return emptyDb();
   };
   const save = d => {
     try {
@@ -461,10 +609,258 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     fill: "#fff",
     strokeLinejoin: "round"
   }));
+  function Setup({
+    onDone
+  }) {
+    const [step, setStep] = useState(0);
+    const [f, setF] = useState({
+      shop: '',
+      phone: '',
+      sector: '',
+      label: 'Usta',
+      users: [],
+      pin: '',
+      supplier: '',
+      sample: false
+    });
+    const [nu, setNu] = useState('');
+    const u = (k, v) => setF(s => ({
+      ...s,
+      [k]: v
+    }));
+    const tpl = TPL.find(t => t.id === f.sector);
+    const steps = ['İşletme', 'Sektör', 'Ekip', 'Güvenlik'];
+    const can = [f.shop.trim().length > 1, !!tpl, true, f.pin.length === 4][step];
+    const addU = e => {
+      e && e.preventDefault();
+      const n = nu.trim();
+      if (!n) return;
+      u('users', [...f.users, n]);
+      setNu('');
+    };
+    const finish = () => {
+      let d;
+      if (f.sample && f.sector === 'cam') {
+        d = demo();
+        const names = f.users;
+        d.users = d.users.map((x, i) => names[i] ? {
+          ...x,
+          name: names[i]
+        } : x).concat(names.slice(3).map(n => ({
+          id: 'u' + uid(),
+          name: n
+        })));
+      } else d = {
+        ...emptyDb(),
+        ...buildCatalog(tpl),
+        users: f.users.map(n => ({
+          id: 'u' + uid(),
+          name: n
+        }))
+      };
+      d.settings = {
+        ...d.settings,
+        shop: f.shop.trim(),
+        phone: f.phone.trim(),
+        supplier: f.supplier.trim(),
+        pin: f.pin,
+        workerLabel: f.label,
+        sector: f.sector,
+        setupDone: true
+      };
+      onDone(d);
+    };
+    const next = () => {
+      if (!can) return;
+      if (step < 3) setStep(step + 1);else finish();
+    };
+    return React.createElement("div", {
+      className: "min-h-screen gut flex flex-col",
+      style: {
+        paddingTop: 'max(16px,env(safe-area-inset-top,0px))',
+        paddingBottom: 'max(20px,env(safe-area-inset-bottom,0px))'
+      }
+    }, React.createElement("div", {
+      className: "max-w-[560px] w-full mx-auto flex-1 flex flex-col"
+    }, React.createElement("div", {
+      className: "flex items-center justify-between min-h-[44px]"
+    }, step > 0 ? React.createElement("button", {
+      type: "button",
+      className: "flex items-center gap-0.5 text-tint text-[17px] -ml-2",
+      onClick: () => setStep(step - 1)
+    }, React.createElement(Ic, {
+      n: "ChevronLeft",
+      s: 28
+    }), "Geri") : React.createElement("span", null), React.createElement("span", {
+      className: "text-[13px] text-label2 font-semibold"
+    }, "Ad\u0131m ", step + 1, " / 4 \xB7 ", steps[step])), React.createElement("div", {
+      className: "flex gap-1.5 mt-2"
+    }, steps.map((_, i) => React.createElement("span", {
+      key: i,
+      className: 'h-1 flex-1 rounded-full ' + (i <= step ? 'bg-tint' : 'bg-[#d8d8dc]')
+    }))), step === 0 && React.createElement("div", {
+      className: "mt-8"
+    }, React.createElement(AppIcon, {
+      s: 72
+    }), React.createElement("h1", {
+      className: "font-bold tracking-tight text-[34px] leading-tight mt-5"
+    }, "Ho\u015F geldin"), React.createElement("p", {
+      className: "text-label2 text-[17px] mt-1"
+    }, "Birka\xE7 ad\u0131mda uygulamay\u0131 kendi i\u015Fletmene g\xF6re ayarlayal\u0131m. Hepsini sonra Ayarlar'dan de\u011Fi\u015Ftirebilirsin."), React.createElement(Card, {
+      className: "mt-6 space-y-3"
+    }, React.createElement(Field, {
+      label: "\u0130\u015Fletme ad\u0131"
+    }, React.createElement("input", {
+      id: "su-shop",
+      className: "field",
+      autoFocus: true,
+      value: f.shop,
+      onChange: e => u('shop', e.target.value),
+      placeholder: "\xD6rn: Y\u0131lmaz Mobilya At\xF6lyesi"
+    })), React.createElement(Field, {
+      label: "\u0130\u015Fletme telefonu (iste\u011Fe ba\u011Fl\u0131)"
+    }, React.createElement("input", {
+      id: "su-phone",
+      className: "field",
+      inputMode: "tel",
+      value: f.phone,
+      onChange: e => u('phone', e.target.value),
+      placeholder: "05xx xxx xx xx"
+    })))), step === 1 && React.createElement("div", {
+      className: "mt-8"
+    }, React.createElement("h1", {
+      className: "font-bold tracking-tight text-[30px] leading-tight"
+    }, "Ne i\u015F yap\u0131yorsun?"), React.createElement("p", {
+      className: "text-label2 text-[16px] mt-1"
+    }, "Se\xE7ti\u011Fin sekt\xF6re g\xF6re kategoriler ve \xF6rnek \xFCr\xFCnler haz\u0131r gelir. Hepsini d\xFCzenleyebilir, silebilir, yenilerini ekleyebilirsin."), React.createElement("div", {
+      className: "card overflow-hidden mt-5"
+    }, TPL.map((t, i) => React.createElement("button", {
+      key: t.id,
+      type: "button",
+      className: "w-full text-left flex items-center gap-3 pl-4 bg-white active:bg-fill",
+      onClick: () => u('sector', t.id),
+      "aria-pressed": f.sector === t.id
+    }, React.createElement("span", {
+      className: 'w-10 h-10 rounded-[11px] text-white grid place-items-center flex-none ' + ['bg-tint', 'bg-[#a2845e]', 'bg-[#ffcc00]', 'bg-[#32ade6]', 'bg-[#ff2d55]', 'bg-[#636366]', 'bg-[#ff3b30]', 'bg-[#8e8e93]'][i % 8]
+    }, React.createElement(Ic, {
+      n: t.icon,
+      s: 22
+    })), React.createElement("span", {
+      className: 'flex-1 flex items-center gap-2 py-3 pr-4 ' + (i < TPL.length - 1 ? 'border-b border-sep' : '')
+    }, React.createElement("span", {
+      className: "flex-1"
+    }, React.createElement("span", {
+      className: "block font-semibold text-[17px]"
+    }, t.name), React.createElement("span", {
+      className: "block text-label2 text-[14px]"
+    }, t.items.length ? `${t.cats.map(c => c[1]).join(', ')} · ${t.items.length} örnek kalem` : 'Kategorileri ve ürünleri kendin oluştur')), f.sector === t.id && React.createElement(Ic, {
+      n: "Check",
+      s: 22,
+      className: "text-tint"
+    }))))), React.createElement("p", {
+      className: "text-[13px] text-label2 mt-3 px-1"
+    }, "\u015Eablondaki fiyatlar \xF6rnektir; ilk i\u015F olarak kendi fiyatlar\u0131n\u0131 gir.")), step === 2 && React.createElement("div", {
+      className: "mt-8"
+    }, React.createElement("h1", {
+      className: "font-bold tracking-tight text-[30px] leading-tight"
+    }, "Ekibin"), React.createElement("p", {
+      className: "text-label2 text-[16px] mt-1"
+    }, "\xC7al\u0131\u015Fanlar giri\u015Fte adlar\u0131n\u0131 se\xE7er; yapt\u0131klar\u0131 i\u015Fler ve kulland\u0131klar\u0131 malzeme adlar\u0131yla raporlan\u0131r."), React.createElement(Card, {
+      className: "mt-5 space-y-4"
+    }, React.createElement("div", null, React.createElement("span", {
+      className: "lbl"
+    }, "\xC7al\u0131\u015Fanlar\u0131na ne diyorsun?"), React.createElement(Seg, {
+      items: ['Usta', 'Çalışan', 'Personel', 'Teknisyen'].map(x => [x, x]),
+      value: f.label,
+      onChange: v => u('label', v)
+    })), f.users.length > 0 && React.createElement("ul", {
+      className: "divide-y divide-sep"
+    }, f.users.map((n, i) => React.createElement("li", {
+      key: i,
+      className: "py-2 flex items-center gap-3"
+    }, React.createElement("span", {
+      className: "w-9 h-9 rounded-full bg-gradient-to-b from-[#a8aebb] to-[#80869a] text-white text-[14px] font-semibold grid place-items-center"
+    }, initials(n)), React.createElement("span", {
+      className: "flex-1 font-medium"
+    }, n), React.createElement("button", {
+      type: "button",
+      "aria-label": n + ' çıkar',
+      className: "w-9 h-9 grid place-items-center text-[#c7c7cc] hover:text-ired",
+      onClick: () => u('users', f.users.filter((_, j) => j !== i))
+    }, React.createElement(Ic, {
+      n: "MinusCircle",
+      s: 20
+    }))))), React.createElement("form", {
+      onSubmit: addU,
+      className: "flex gap-2"
+    }, React.createElement("input", {
+      id: "su-user",
+      className: "field flex-1",
+      placeholder: `${f.label} adı (örn: Ali)`,
+      value: nu,
+      onChange: e => setNu(e.target.value)
+    }), React.createElement("button", {
+      type: "submit",
+      className: "btn bg-fill text-tint",
+      disabled: !nu.trim()
+    }, "Ekle")), React.createElement("p", {
+      className: "text-[13px] text-label2"
+    }, "Tek ba\u015F\u0131na \xE7al\u0131\u015F\u0131yorsan bo\u015F b\u0131rakabilirsin; sonra da ekleyebilirsin."))), step === 3 && React.createElement("div", {
+      className: "mt-8"
+    }, React.createElement("h1", {
+      className: "font-bold tracking-tight text-[30px] leading-tight"
+    }, "Son ad\u0131m"), React.createElement("p", {
+      className: "text-label2 text-[16px] mt-1"
+    }, "\u0130\u015Fveren ekranlar\u0131 (rapor, bor\xE7 defteri, ayarlar) bu \u015Fifreyle a\xE7\u0131l\u0131r."), React.createElement(Card, {
+      className: "mt-5 space-y-3"
+    }, React.createElement(Field, {
+      label: "\u0130\u015Fveren \u015Fifresi (4 rakam)"
+    }, React.createElement("input", {
+      id: "su-pin",
+      className: "field tnum tracking-[.5em] text-[22px]",
+      inputMode: "numeric",
+      maxLength: 4,
+      value: f.pin,
+      onChange: e => u('pin', e.target.value.replace(/\D/g, '').slice(0, 4)),
+      placeholder: "\u2022\u2022\u2022\u2022"
+    })), React.createElement(Field, {
+      label: "Tedarik\xE7i / toptanc\u0131 WhatsApp (iste\u011Fe ba\u011Fl\u0131)"
+    }, React.createElement("input", {
+      id: "su-sup",
+      className: "field",
+      inputMode: "tel",
+      value: f.supplier,
+      onChange: e => u('supplier', e.target.value),
+      placeholder: "Sipari\u015F listeleri bu numaraya gider"
+    })), f.sector === 'cam' && React.createElement("div", {
+      className: "flex items-center gap-3 pt-1"
+    }, React.createElement("button", {
+      type: "button",
+      role: "switch",
+      "aria-checked": f.sample,
+      className: "sw",
+      onClick: () => u('sample', !f.sample),
+      "aria-label": "\xD6rnek kay\u0131tlarla ba\u015Fla"
+    }), React.createElement("span", {
+      className: "font-medium"
+    }, "\xD6rnek m\xFC\u015Fteri ve i\u015Flerle ba\u015Fla ", React.createElement("span", {
+      className: "text-label2"
+    }, "(denemek i\xE7in)"))))), React.createElement("div", {
+      className: "mt-auto pt-8"
+    }, React.createElement("button", {
+      type: "button",
+      className: "btn w-full bg-tint text-white",
+      disabled: !can,
+      onClick: next
+    }, step < 3 ? 'Devam' : 'Kurulumu Bitir'), step === 0 && React.createElement("p", {
+      className: "text-center text-[13px] text-label2 mt-3"
+    }, "Veriler yaln\u0131zca bu cihazda saklan\u0131r."))));
+  }
   function Login({
     db,
     onLogin
   }) {
+    const lab = db.settings.workerLabel || 'Usta';
     const [mode, setMode] = useState(null);
     const [pin, setPin] = useState('');
     const [bad, setBad] = useState(false);
@@ -569,13 +965,13 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }), React.createElement(Row, {
       icon: "Wrench",
       tone: "bg-iorange",
-      title: "Usta / \xC7al\u0131\u015Fan",
-      sub: "\u0130\u015Fler, \xF6l\xE7\xFC ve fire hesab\u0131, stok ve sipari\u015Fler",
+      title: lab === 'Usta' ? 'Usta / Çalışan' : lab,
+      sub: "\u0130\u015Fler, hesaplama, stok ve sipari\u015Fler",
       onClick: () => setMode('usta'),
       last: true
     })), React.createElement("p", {
       className: "text-label2 text-[13px] mt-3 px-4"
-    }, "\u0130\u015Fveren giri\u015Fi \u015Fifre ister. Ustalar ad\u0131n\u0131 se\xE7erek girer.")), mode === 'isveren' && React.createElement("div", null, React.createElement(Back, {
+    }, "\u0130\u015Fveren giri\u015Fi \u015Fifre ister. Ekip ad\u0131n\u0131 se\xE7erek girer.")), mode === 'isveren' && React.createElement("div", null, React.createElement(Back, {
       onClick: () => {
         setMode(null);
         setPin('');
@@ -661,14 +1057,21 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     const txs = db.transactions.filter(t => onDay(t.date)).sort((a, b) => new Date(b.date) - new Date(a.date));
     const paid = txs.filter(t => t.type === 'odeme').reduce((s, t) => s + t.amount, 0);
     const sold = txs.filter(t => t.type === 'borc').reduce((s, t) => s + t.amount, 0);
-    const sumQ = (arr, alu) => arr.filter(l => {
-      const m = matOf(db, l.mid);
-      return m && m.cat === 'alu' === alu;
-    }).reduce((s, l) => s + l.qty, 0);
+    const byUnit = arr => {
+      const o = {};
+      arr.forEach(l => {
+        const m = matOf(db, l.mid);
+        if (m) {
+          const k = unitOf(m);
+          o[k] = (o[k] || 0) + l.qty;
+        }
+      });
+      return Object.entries(o).map(([k, v]) => num(v) + ' ' + k).join(' · ');
+    };
     const newJobs = db.jobs.filter(j => onDay(j.createdAt));
     const arrived = db.orders.filter(o => o.status === 'geldi' && onDay(o.arrivedAt));
     const pending = db.orders.filter(o => o.status === 'bekliyor');
-    const crit = db.materials.filter(m => m.stock <= m.critical);
+    const crit = db.materials.filter(m => tracks(m) && m.stock <= m.critical);
     const pendQ = mid => pending.reduce((s, o) => s + o.items.filter(i => i.mid === mid).reduce((a, i) => a + i.qty, 0), 0);
     const gap = crit.map(m => {
       const eksik = Math.max(0, m.max - m.stock);
@@ -726,8 +1129,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       sub: `${txs.filter(t => t.type === 'borc').length} kayıt`
     }), React.createElement(Tile, {
       label: "Giden malzeme",
-      value: `${num(sumQ(used, false))} m²`,
-      sub: `${num(sumQ(used, true))} m profil`
+      value: `${used.length} kayıt`,
+      sub: byUnit(used) || 'Malzeme çıkışı yok'
     })), crit.length > 0 && React.createElement("section", {
       className: "rounded-2xl bg-[#fff3e0] p-4"
     }, React.createElement(H2, {
@@ -776,7 +1179,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }), "Stok & Sipari\u015F Ekran\u0131na Git")), React.createElement(Card, null, React.createElement(H2, {
       icon: "HardHat",
       tone: "bg-[#5856d6]"
-    }, "Ustalar ", isToday ? 'bugün' : 'bu gün', " ne yapt\u0131?"), React.createElement("div", {
+    }, "Ekip ", isToday ? 'bugün' : 'bu gün', " ne yapt\u0131?"), React.createElement("div", {
       className: "space-y-3"
     }, people.map(pid => {
       const js = doneJobs.filter(j => j.doneBy === pid);
@@ -1166,7 +1569,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onChange: e => onAssign(j.id, e.target.value)
     }, React.createElement("option", {
       value: ""
-    }, "Usta atanmad\u0131"), db.users.map(u => React.createElement("option", {
+    }, "Atanmad\u0131"), db.users.map(u => React.createElement("option", {
       key: u.id,
       value: u.id
     }, u.name))) : j.assignedTo ? React.createElement(Who, {
@@ -1253,7 +1656,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       id: "job-note",
       rows: open ? 3 : 1,
       className: "field",
-      placeholder: "\xD6rn: 2 adet 800x1900mm 8mm temperli du\u015Fakabin cam\u0131",
+      placeholder: "\xD6rn: Ahmet Bey \u2013 yerinde \xF6l\xE7\xFC al\u0131nacak, montaj dahil",
       value: f.note,
       onFocus: () => setOpen(true),
       onChange: e => u('note', e.target.value)
@@ -1325,7 +1728,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       value: f.urgent ? 'a' : 'n',
       onChange: k => u('urgent', k === 'a')
     })), React.createElement(Field, {
-      label: "Hangi usta yapacak?"
+      label: "Kim yapacak?"
     }, React.createElement("select", {
       id: "job-assign",
       className: "field",
@@ -1359,16 +1762,20 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     actor,
     role
   }) {
-    const [cat, setCat] = useState('cam');
-    const mats = db.materials.filter(m => m.cat === cat);
-    const [mid, setMid] = useState(mats[0]?.id);
-    const m = db.materials.find(x => x.id === mid && x.cat === cat) || mats[0];
+    const cats = db.categories.filter(c => db.materials.some(m => m.catId === c.id));
+    const [cat, setCat] = useState(cats[0]?.id || '');
+    const curCat = cats.find(c => c.id === cat) ? cat : cats[0]?.id || '';
+    const mats = db.materials.filter(m => m.catId === curCat);
+    const [mid, setMid] = useState('');
+    const m = mats.find(x => x.id === mid) || mats[0];
     const [g, setG] = useState({
       en: '1200',
       boy: '800',
+      kal: '18',
       unit: 'mm',
-      adet: '2',
-      fire: 10,
+      adet: '1',
+      qty: '1',
+      fire: 0,
       fireM: '',
       isc: '0',
       min: false,
@@ -1382,63 +1789,70 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     const [saving, setSaving] = useState(false);
     useEffect(() => {
       setSaving(false);
-    }, [cat, mid]);
-    const fire = g.fire === 'm' ? pfi(g.fireM) : g.fire;
+    }, [curCat, m && m.id]);
+    if (!m) return React.createElement("div", {
+      className: "space-y-4"
+    }, React.createElement(Title, null, "Hesapla"), React.createElement(Card, null, React.createElement(Empty, null, "Hen\xFCz \xFCr\xFCn tan\u0131mlanmam\u0131\u015F. \u0130\u015Fveren, Ayarlar ekran\u0131ndan \xFCr\xFCn ve hizmet ekleyebilir.")));
+    const U = m.unit,
+      ul = unitOf(m),
+      dims = ['m2', 'm3', 'm'].includes(U);
+    const useFire = tracks(m) && U !== 'saat';
+    const fire = useFire ? g.fire === 'm' ? pfi(g.fireM) : g.fire : 0;
+    const k = g.unit === 'cm' ? 10 : 1;
     const adet = Math.max(0, Math.round(pfi(g.adet)));
     const isc = pfi(g.isc);
-    let r = null;
-    if (m && m.cat !== 'alu') {
-      const k = g.unit === 'cm' ? 10 : 1;
-      const en = pfi(g.en) * k,
-        boy = pfi(g.boy) * k;
-      let piece = en * boy / 1e6;
-      const raw = piece;
+    let base = 0,
+      raw = 0,
+      lines = [],
+      what = '';
+    if (U === 'm2') {
+      let piece = pfi(g.en) * k * pfi(g.boy) * k / 1e6;
+      raw = piece;
       if (g.min && piece > 0) piece = Math.max(piece, .25);
-      const area = piece * adet,
-        areaF = area * (1 + fire / 100),
-        mal = areaF * m.price;
-      r = {
-        type: 'm2',
-        raw,
-        piece,
-        area,
-        areaF,
-        mal,
-        isc,
-        total: mal + isc,
-        qty: areaF,
-        desc: `${adet} adet ${g.en}x${g.boy}${g.unit} ${m.name} (%${num(fire)} fire dahil ${numF(areaF, 4)} m²)` + (isc > 0 ? ` + işçilik/rodaj ${tl(isc)}` : '')
-      };
+      base = piece * adet;
+      lines.push(['Parça alanı', `${numF(piece, 4)} m²${g.min && raw < .25 && raw > 0 ? ' (yuvarlandı)' : ''}`], [`Net alan (${adet} adet)`, `${numF(base, 4)} m²`]);
+      what = `${adet} adet ${g.en}x${g.boy}${g.unit}`;
+    } else if (U === 'm3') {
+      const piece = pfi(g.en) * k * pfi(g.boy) * k * pfi(g.kal) * k / 1e9;
+      base = piece * adet;
+      lines.push(['Parça hacmi', `${numF(piece, 4)} m³`], [`Net hacim (${adet} adet)`, `${numF(base, 4)} m³`]);
+      what = `${adet} adet ${g.en}x${g.boy}x${g.kal}${g.unit}`;
+    } else if (U === 'm') {
+      base = pfi(g.kesim) * k / 1000 * adet;
+      lines.push([`Toplam uzunluk (${adet} adet)`, `${numF(base, 2)} m`]);
+      what = `${adet} adet ${g.kesim}${g.unit}`;
+    } else {
+      base = pfi(g.qty);
+      what = `${num(base)} ${ul}`;
     }
-    if (m && m.cat === 'alu') {
-      const len = pfi(g.kesim) / 1000 * adet,
-        lenF = len * (1 + fire / 100),
-        kg = lenF * m.kgm,
-        boys = Math.ceil(lenF / 6 - 1e-9);
-      const mal = g.pmode === 'm' ? lenF * m.price : kg * m.priceKg;
-      r = {
-        type: 'alu',
-        len,
-        lenF,
-        kg,
-        boys,
-        mal,
-        isc,
-        total: mal + isc,
-        qty: lenF,
-        desc: `${adet} adet ${g.kesim}mm ${m.name} (%${num(fire)} fire dahil ${numF(lenF, 2)} m / ${numF(kg, 2)} kg)` + (isc > 0 ? ` + işçilik ${tl(isc)}` : '')
-      };
-    }
-    const valid = r && r.total > 0;
+    const qtyF = base * (1 + fire / 100);
+    const dec = U === 'm2' || U === 'm3' ? 4 : 2;
+    if (fire > 0) lines.push([`Fire dahil (%${num(fire)})`, `${numF(qtyF, dec)} ${ul}`]);
+    const kg = U === 'm' && m.kgm ? qtyF * m.kgm : null;
+    const boys = U === 'm' && m.barLen ? Math.ceil(qtyF / m.barLen - 1e-9) : null;
+    if (kg != null) lines.push(['Toplam ağırlık', `${numF(kg, 2)} kg`]);
+    if (boys != null) lines.push([`Gereken tam boy (${num(m.barLen)} m)`, `${boys} boy`]);
+    const byKg = g.pmode === 'kg' && kg != null && m.priceKg;
+    const mal = byKg ? kg * m.priceKg : qtyF * m.price;
+    lines.push([`${tracks(m) ? 'Malzeme' : 'Hizmet'} tutarı (${byKg ? '₺/kg' : '₺/' + ul})`, tl(mal)]);
+    if (isc > 0) lines.push(['Ek işçilik', tl(isc)]);
+    const desc = (dims ? `${what} ${m.name}` + (fire > 0 ? ` (%${num(fire)} fire dahil ${numF(qtyF, dec)} ${ul})` : ` (${numF(qtyF, dec)} ${ul})`) : `${num(qtyF)} ${ul} ${m.name}`) + (isc > 0 ? ` + işçilik ${tl(isc)}` : '');
+    const r = {
+      total: mal + isc,
+      qty: qtyF,
+      desc
+    };
+    const valid = r.total > 0;
     return React.createElement("div", {
       className: "space-y-4"
     }, role === 'isveren' && React.createElement("button", {
       type: "button",
-      className: "btn bg-white border border-sep -ml-1",
+      className: "flex items-center gap-0.5 text-tint text-[17px] min-h-[44px] -ml-2",
       onClick: () => go('isler')
     }, React.createElement(Ic, {
-      n: "ArrowLeft"
-    }), "\u0130\u015Flere d\xF6n"), React.createElement(Title, null, "\xD6l\xE7\xFC Hesapla"), intent && intent.note && React.createElement("div", {
+      n: "ChevronLeft",
+      s: 26
+    }), "\u0130\u015Fler"), React.createElement(Title, null, "Hesapla"), intent && intent.note && React.createElement("div", {
       className: "rounded-xl bg-[#e8f1ff] p-3 flex gap-3 items-start"
     }, React.createElement(Ic, {
       n: "ClipboardList"
@@ -1454,36 +1868,41 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, React.createElement(Ic, {
       n: "X"
     }))), React.createElement(Seg, {
-      items: [['cam', 'Cam Çeşitleri'], ['ayna', 'Ayna Çeşitleri'], ['alu', 'Alüminyum Profil']],
-      value: cat,
-      onChange: setCat
+      items: cats.map(c => [c.id, c.name]),
+      value: curCat,
+      onChange: c => {
+        setCat(c);
+        setMid('');
+      }
     }), React.createElement(Card, {
       className: "space-y-3"
     }, React.createElement(Field, {
-      label: "Malzeme"
+      label: "\xDCr\xFCn / hizmet"
     }, React.createElement("select", {
       id: "calc-mat",
       className: "field",
-      value: m?.id || '',
+      value: m.id,
       onChange: e => setMid(e.target.value)
     }, mats.map(x => React.createElement("option", {
       key: x.id,
       value: x.id
-    }, x.name, " \u2014 ", tl(x.price), "/", unitOf(x), x.cat === 'alu' ? ` · ${tl(x.priceKg)}/kg` : '')))), m && React.createElement("div", {
-      className: "flex flex-wrap gap-2 text-[15px]"
+    }, x.name, " \u2014 ", tl(x.price), "/", unitOf(x), x.priceKg ? ` · ${tl(x.priceKg)}/kg` : '')))), React.createElement("div", {
+      className: "flex flex-wrap gap-2 text-[14px]"
     }, React.createElement("span", {
-      className: "rounded-lg bg-tint text-white px-3 py-1 font-semibold nw"
-    }, "Birim: ", tl(m.price), "/", unitOf(m)), m.cat === 'alu' && React.createElement("span", {
-      className: "rounded-lg bg-fill px-3 py-1 font-semibold nw"
-    }, num(m.kgm), " kg/m \xB7 ", tl(m.priceKg), "/kg"), React.createElement("span", {
-      className: 'rounded-lg px-3 py-1 font-semibold nw ' + (m.stock <= m.critical ? 'bg-[#fff0d9] text-iorangeT' : 'bg-[#e3f6e8] text-igreenT')
-    }, "Stok: ", qtyTxt(m, m.stock))), cat !== 'alu' ? React.createElement(React.Fragment, null, React.createElement("div", null, React.createElement("span", {
+      className: "rounded-full bg-tint text-white px-3 py-1 font-semibold nw"
+    }, tl(m.price), "/", ul), m.kgm && React.createElement("span", {
+      className: "rounded-full bg-fill px-3 py-1 font-semibold nw"
+    }, num(m.kgm), " kg/m", m.priceKg ? ` · ${tl(m.priceKg)}/kg` : ''), tracks(m) ? React.createElement("span", {
+      className: 'rounded-full px-3 py-1 font-semibold nw ' + (m.stock <= m.critical ? 'bg-[#fff0d9] text-iorangeT' : 'bg-[#e3f6e8] text-igreenT')
+    }, "Stok: ", qtyTxt(m, m.stock)) : React.createElement("span", {
+      className: "rounded-full bg-fill px-3 py-1 font-semibold nw text-label2"
+    }, "Hizmet \xB7 stok tutulmaz")), dims && React.createElement("div", null, React.createElement("span", {
       className: "lbl"
     }, "\xD6l\xE7\xFC birimi"), React.createElement(Seg, {
       items: [['mm', 'mm'], ['cm', 'cm']],
       value: g.unit,
-      onChange: k => u('unit', k)
-    })), React.createElement("div", {
+      onChange: k2 => u('unit', k2)
+    })), U === 'm2' && React.createElement("div", {
       className: "grid grid-cols-3 gap-3"
     }, React.createElement(Field, {
       label: `En (${g.unit})`
@@ -1509,10 +1928,44 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       inputMode: "numeric",
       value: g.adet,
       onChange: e => u('adet', e.target.value)
-    })))) : React.createElement(React.Fragment, null, React.createElement("div", {
+    }))), U === 'm3' && React.createElement("div", {
+      className: "grid grid-cols-2 sm:grid-cols-4 gap-3"
+    }, React.createElement(Field, {
+      label: `En (${g.unit})`
+    }, React.createElement("input", {
+      id: "calc-en3",
+      className: "field tnum",
+      inputMode: "decimal",
+      value: g.en,
+      onChange: e => u('en', e.target.value)
+    })), React.createElement(Field, {
+      label: `Boy (${g.unit})`
+    }, React.createElement("input", {
+      id: "calc-boy3",
+      className: "field tnum",
+      inputMode: "decimal",
+      value: g.boy,
+      onChange: e => u('boy', e.target.value)
+    })), React.createElement(Field, {
+      label: `Kalınlık (${g.unit})`
+    }, React.createElement("input", {
+      id: "calc-kal",
+      className: "field tnum",
+      inputMode: "decimal",
+      value: g.kal,
+      onChange: e => u('kal', e.target.value)
+    })), React.createElement(Field, {
+      label: "Adet"
+    }, React.createElement("input", {
+      id: "calc-adet3",
+      className: "field tnum",
+      inputMode: "numeric",
+      value: g.adet,
+      onChange: e => u('adet', e.target.value)
+    }))), U === 'm' && React.createElement(React.Fragment, null, React.createElement("div", {
       className: "grid grid-cols-2 gap-3"
     }, React.createElement(Field, {
-      label: "Kesim boyu (mm)"
+      label: `Kesim boyu (${g.unit})`
     }, React.createElement("input", {
       id: "calc-kesim",
       className: "field tnum",
@@ -1527,13 +1980,21 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       inputMode: "numeric",
       value: g.adet,
       onChange: e => u('adet', e.target.value)
-    }))), React.createElement("div", null, React.createElement("span", {
+    }))), m.kgm && m.priceKg && React.createElement("div", null, React.createElement("span", {
       className: "lbl"
     }, "Fiyat t\xFCr\xFC"), React.createElement(Seg, {
       items: [['m', '₺/m Metretül'], ['kg', '₺/kg Kilogram']],
       value: g.pmode,
-      onChange: k => u('pmode', k)
-    }))), React.createElement("div", null, React.createElement("span", {
+      onChange: k2 => u('pmode', k2)
+    }))), !dims && React.createElement(Field, {
+      label: U === 'saat' ? 'Süre (saat)' : `Miktar (${ul})`
+    }, React.createElement("input", {
+      id: "calc-qty",
+      className: "field tnum text-[20px] font-semibold",
+      inputMode: "decimal",
+      value: g.qty,
+      onChange: e => u('qty', e.target.value)
+    })), useFire && React.createElement("div", null, React.createElement("span", {
       className: "lbl"
     }, "Fire pay\u0131"), React.createElement("div", {
       className: "flex flex-wrap gap-2"
@@ -1557,14 +2018,14 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onChange: e => u('fireM', e.target.value),
       autoFocus: true
     }))), React.createElement(Field, {
-      label: "Ek i\u015F\xE7ilik / rodaj tutar\u0131 (\u20BA)"
+      label: "Ek i\u015F\xE7ilik / hizmet tutar\u0131 (\u20BA)"
     }, React.createElement("input", {
       id: "calc-isc",
       className: "field tnum",
       inputMode: "decimal",
       value: g.isc,
       onChange: e => u('isc', e.target.value)
-    })), cat !== 'alu' && React.createElement("div", {
+    })), U === 'm2' && React.createElement("div", {
       className: "flex items-center gap-3"
     }, React.createElement("button", {
       type: "button",
@@ -1574,75 +2035,35 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onClick: () => u('min', !g.min),
       "aria-label": "Minimum 0,25 m\xB2 yuvarlama"
     }), React.createElement("span", {
-      className: "font-semibold"
+      className: "font-medium"
     }, "Minimum 0,25 m\xB2 yuvarlama ", React.createElement("span", {
-      className: "font-normal text-label2"
-    }, "(par\xE7a ba\u015F\u0131na)")))), r && React.createElement("section", {
-      className: "rounded-2xl bg-tint text-white p-4"
-    }, r.type === 'm2' ? React.createElement("div", {
+      className: "text-label2"
+    }, "(par\xE7a ba\u015F\u0131na)")))), React.createElement("section", {
+      className: "rounded-2xl bg-[#1c1c1e] text-white p-4"
+    }, React.createElement("div", {
       className: "grid grid-cols-2 gap-x-4 gap-y-1 text-[15px] tnum"
+    }, lines.map(([a, b], i) => React.createElement(React.Fragment, {
+      key: i
     }, React.createElement("span", {
-      className: "text-slate-300"
-    }, "Par\xE7a alan\u0131"), React.createElement("span", {
+      className: "text-[#aeaeb2]"
+    }, a), React.createElement("span", {
       className: "text-right"
-    }, numF(r.piece, 4), " m\xB2", g.min && r.raw < .25 && r.raw > 0 ? ' (yuvarlandı)' : ''), React.createElement("span", {
-      className: "text-slate-300"
-    }, "Net alan (", adet, " adet)"), React.createElement("span", {
-      className: "text-right"
-    }, numF(r.area, 4), " m\xB2"), React.createElement("span", {
-      className: "text-slate-300"
-    }, "Fire dahil alan"), React.createElement("span", {
-      className: "text-right font-bold"
-    }, numF(r.areaF, 4), " m\xB2"), React.createElement("span", {
-      className: "text-slate-300"
-    }, "Malzeme tutar\u0131"), React.createElement("span", {
-      className: "text-right"
-    }, tl(r.mal)), r.isc > 0 && React.createElement(React.Fragment, null, React.createElement("span", {
-      className: "text-slate-300"
-    }, "\u0130\u015F\xE7ilik / rodaj"), React.createElement("span", {
-      className: "text-right"
-    }, tl(r.isc)))) : React.createElement("div", {
-      className: "grid grid-cols-2 gap-x-4 gap-y-1 text-[15px] tnum"
-    }, React.createElement("span", {
-      className: "text-slate-300"
-    }, "Toplam uzunluk"), React.createElement("span", {
-      className: "text-right"
-    }, numF(r.len, 2), " m"), React.createElement("span", {
-      className: "text-slate-300"
-    }, "Fire dahil uzunluk"), React.createElement("span", {
-      className: "text-right font-bold"
-    }, numF(r.lenF, 2), " m"), React.createElement("span", {
-      className: "text-slate-300"
-    }, "Toplam a\u011F\u0131rl\u0131k"), React.createElement("span", {
-      className: "text-right"
-    }, numF(r.kg, 2), " kg"), React.createElement("span", {
-      className: "text-slate-300"
-    }, "Gereken tam boy (6 m)"), React.createElement("span", {
-      className: "text-right font-bold"
-    }, r.boys, " boy"), React.createElement("span", {
-      className: "text-slate-300"
-    }, "Malzeme (", g.pmode === 'm' ? '₺/m' : '₺/kg', ")"), React.createElement("span", {
-      className: "text-right"
-    }, tl(r.mal)), r.isc > 0 && React.createElement(React.Fragment, null, React.createElement("span", {
-      className: "text-slate-300"
-    }, "\u0130\u015F\xE7ilik"), React.createElement("span", {
-      className: "text-right"
-    }, tl(r.isc)))), React.createElement("div", {
-      className: "flex items-end justify-between gap-3 mt-2 pt-2 border-t border-white/25"
+    }, b)))), React.createElement("div", {
+      className: "flex items-end justify-between gap-3 mt-2 pt-2 border-t border-white/20"
     }, React.createElement("span", {
       className: "font-semibold"
     }, "Toplam"), React.createElement("span", {
-      className: "font-bold tracking-tight text-[42px] leading-none tnum nw"
-    }, tl(r.total))), r.qty > m.stock && React.createElement("p", {
-      className: "mt-2 text-orange-300 font-semibold"
-    }, "Dikkat: stokta ", num(m.stock), " ", unitOf(m), " var, bu i\u015F ", num(r.qty), " ", unitOf(m), " istiyor."), React.createElement("button", {
+      className: "font-bold tracking-tight text-[40px] leading-none tnum nw"
+    }, tl(r.total))), tracks(m) && r.qty > m.stock && React.createElement("p", {
+      className: "mt-2 text-[#ffb340] font-semibold"
+    }, "Dikkat: stokta ", num(m.stock), " ", ul, " var, bu i\u015F ", num(r.qty), " ", ul, " istiyor."), React.createElement("button", {
       type: "button",
       disabled: !valid,
-      className: "btn w-full mt-3 bg-tint text-white disabled:opacity-40",
+      className: "btn w-full mt-3 bg-tint text-white",
       onClick: () => setSaving(true)
     }, React.createElement(Ic, {
       n: "Save"
-    }), "\u0130\u015Fe Kaydet (M\xFC\u015Fteri + Stok)")), saving && r && React.createElement(SaveToCustomer, {
+    }), "\u0130\u015Fe Kaydet (M\xFC\u015Fteri", tracks(m) ? ' + Stok' : '', ")")), saving && React.createElement(SaveToCustomer, {
       db: db,
       set: set,
       r: r,
@@ -1690,7 +2111,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, [jobId]);
     const [desc, setDesc] = useState(r.desc);
     const [debt, setDebt] = useState(true);
-    const [stock, setStock] = useState(true);
+    const [stock, setStock] = useState(tracks(m));
     const ok = () => {
       if (!debt && !stock) {
         toast('En az bir seçenek aç');
@@ -1830,7 +2251,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "field",
       value: desc,
       onChange: e => setDesc(e.target.value)
-    })), React.createElement("div", {
+    })), tracks(m) && React.createElement("div", {
       className: "flex items-center gap-3"
     }, React.createElement("button", {
       type: "button",
@@ -2337,20 +2758,20 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     const [draft, setDraft] = useState(null);
     const [addMid, setAddMid] = useState('');
     const [ym, setYm] = useState([now.getFullYear(), now.getMonth()]);
-    const crit = db.materials.filter(m => m.stock <= m.critical);
+    const crit = db.materials.filter(m => tracks(m) && m.stock <= m.critical);
     const pending = db.orders.filter(o => o.status === 'bekliyor').sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     const past = db.orders.filter(o => o.status !== 'bekliyor').sort((a, b) => new Date(b.arrivedAt || b.createdAt) - new Date(a.arrivedAt || a.createdAt));
     const sNo = o => 'S-' + String(o.no).padStart(3, '0');
     const orderText = o => `Merhaba, ${db.settings.shop} sipariş ${sNo(o)} (${fDate(o.createdAt)}):\n\n` + o.items.map(i => {
       const m = matOf(db, i.mid);
-      return m ? `- ${m.name}: ${m.cat === 'alu' ? num(i.qty / 6, 1) + ' boy (6 m)' : num(i.qty) + ' m²'}` : '';
+      return m ? `- ${m.name}: ${m.barLen ? num(i.qty / m.barLen, 1) + ' boy (' + num(m.barLen) + ' m)' : num(i.qty) + ' ' + unitOf(m)}` : '';
     }).join('\n') + '\n\nTeşekkürler.';
-    const suggest = m => m.cat === 'alu' ? Math.max(1, Math.ceil((m.max - m.stock) / 6)) * 6 : Math.max(1, Math.ceil(m.max - m.stock));
+    const suggest = m => m.barLen ? Math.max(1, Math.ceil((m.max - m.stock) / m.barLen)) * m.barLen : Math.max(1, Math.ceil(m.max - m.stock));
     const startDraft = () => {
       const inOrder = new Set(pending.flatMap(o => o.items.map(i => i.mid)));
       setDraft(crit.filter(m => !inOrder.has(m.id)).map(m => ({
         mid: m.id,
-        v: String(m.cat === 'alu' ? suggest(m) / 6 : suggest(m))
+        v: String(m.barLen ? suggest(m) / m.barLen : suggest(m))
       })));
     };
     const saveDraft = () => {
@@ -2359,7 +2780,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         const q = pfi(i.v);
         return m && q > 0 ? {
           mid: i.mid,
-          qty: m.cat === 'alu' ? q * 6 : q
+          qty: m.barLen ? q * m.barLen : q
         } : null;
       }).filter(Boolean);
       if (!items.length) {
@@ -2419,7 +2840,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         arrivedBy: actor
       } : x)
     }));
-    const list = db.materials.filter(m => cat === 'all' || m.cat === cat);
+    const list = db.materials.filter(m => tracks(m) && (cat === 'all' || m.catId === cat));
     const doAct = m => {
       const q = pfi(f.qty);
       if (q <= 0) {
@@ -2543,7 +2964,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       }, React.createElement("span", {
         className: "flex-1 font-semibold pb-3"
       }, m.name), React.createElement(Field, {
-        label: m.cat === 'alu' ? 'Boy (6 m)' : 'm²',
+        label: m.barLen ? 'Boy (' + num(m.barLen) + ' m)' : unitOf(m),
         className: "w-28"
       }, React.createElement("input", {
         "aria-label": m.name + ' miktar',
@@ -2571,7 +2992,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onChange: e => setAddMid(e.target.value)
     }, React.createElement("option", {
       value: ""
-    }, "+ Ba\u015Fka \xFCr\xFCn ekle\u2026"), db.materials.filter(m => !draft.some(i => i.mid === m.id)).map(m => React.createElement("option", {
+    }, "+ Ba\u015Fka \xFCr\xFCn ekle\u2026"), db.materials.filter(m => tracks(m) && !draft.some(i => i.mid === m.id)).map(m => React.createElement("option", {
       key: m.id,
       value: m.id
     }, m.name))), React.createElement("button", {
@@ -2582,7 +3003,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         const m = matOf(db, addMid);
         if (m) setDraft(dr => [...dr, {
           mid: m.id,
-          v: m.cat === 'alu' ? '1' : '10'
+          v: m.barLen ? '1' : '10'
         }]);
         setAddMid('');
       }
@@ -2666,7 +3087,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, React.createElement("h3", {
       className: "font-bold tracking-tight text-[20px] px-1"
     }, "D\xFCkkan Sto\u011Fu"), React.createElement(Seg, {
-      items: [['all', 'Tümü'], ['cam', 'Cam'], ['ayna', 'Ayna'], ['alu', 'Alüminyum']],
+      items: [['all', 'Tümü'], ...db.categories.filter(c => db.materials.some(m => m.catId === c.id && tracks(m))).map(c => [c.id, c.name])],
       value: cat,
       onChange: setCat
     }), list.map(m => {
@@ -2685,9 +3106,9 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         className: "text-right tnum nw"
       }, React.createElement("b", {
         className: 'text-[21px] ' + (low ? 'text-iorangeT' : '')
-      }, num(m.stock), " ", unitOf(m)), m.cat === 'alu' && React.createElement("span", {
+      }, num(m.stock), " ", unitOf(m)), m.barLen && React.createElement("span", {
         className: "block text-sm text-label2"
-      }, "\u2248 ", num(m.stock / 6, 1), " boy"))), React.createElement("div", {
+      }, "\u2248 ", num(m.stock / m.barLen, 1), " boy"))), React.createElement("div", {
         className: "mt-2 h-3 rounded-full bg-fill relative overflow-hidden",
         role: "img",
         "aria-label": `Doluluk yüzde ${Math.round(pct)}`
@@ -2737,7 +3158,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           note: e.target.value
         })),
         placeholder: act.t === 'in' ? 'Toptancı / irsaliye no' : 'Neden?'
-      }))), m.cat === 'alu' && React.createElement("div", {
+      }))), m.barLen && React.createElement("div", {
         className: "flex gap-2 flex-wrap"
       }, [1, 5, 10].map(b => React.createElement("button", {
         key: b,
@@ -2745,9 +3166,9 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         className: "chip",
         onClick: () => setF(s => ({
           ...s,
-          qty: String(b * 6)
+          qty: String(b * m.barLen)
         }))
-      }, b, " boy = ", b * 6, " m"))), React.createElement("div", {
+      }, b, " boy = ", num(b * m.barLen), " m"))), React.createElement("div", {
         className: "flex gap-2"
       }, React.createElement("button", {
         type: "button",
@@ -2875,18 +3296,20 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     set,
     toast
   }) {
-    const [cat, setCat] = useState('cam');
+    const cats = db.categories.filter(c => db.materials.some(m => m.catId === c.id));
+    const [cat, setCat] = useState(cats[0]?.id || '');
     const [ed, setEd] = useState(null);
     const [v, setV] = useState({
       p: '',
       k: ''
     });
-    const rows = db.materials.filter(m => m.cat === cat);
+    const cur = cats.find(c => c.id === cat) ? cat : cats[0]?.id || '';
+    const rows = db.materials.filter(m => m.catId === cur);
     const start = m => {
       setEd(m.id);
       setV({
         p: numF(m.price, 2),
-        k: m.priceKg != null ? numF(m.priceKg, 2) : ''
+        k: m.priceKg ? numF(m.priceKg, 2) : ''
       });
     };
     const ok = m => {
@@ -2900,7 +3323,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         materials: d.materials.map(x => x.id === m.id ? {
           ...x,
           price: p,
-          ...(x.cat === 'alu' ? {
+          ...(x.priceKg ? {
             priceKg: pfi(v.k) || x.priceKg
           } : {})
         } : x)
@@ -2908,12 +3331,13 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       setEd(null);
       toast(m.name + ' fiyatı güncellendi');
     };
+    if (!cats.length) return null;
     return React.createElement(Card, null, React.createElement(H2, {
       icon: "Tags",
       tone: "bg-[#ff2d55]"
     }, "Fiyat Listesi"), React.createElement(Seg, {
-      items: Object.entries(CATS),
-      value: cat,
+      items: cats.map(c => [c.id, c.name]),
+      value: cur,
       onChange: k => {
         setCat(k);
         setEd(null);
@@ -2930,7 +3354,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, m.name), React.createElement("div", {
       className: "flex flex-wrap gap-2 items-end"
     }, React.createElement(Field, {
-      label: m.cat === 'alu' ? '₺/m' : '₺/m²',
+      label: '₺/' + unitOf(m),
       className: "w-32"
     }, React.createElement("input", {
       id: 'p-' + m.id,
@@ -2942,7 +3366,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         p: e.target.value
       })),
       autoFocus: true
-    })), m.cat === 'alu' && React.createElement(Field, {
+    })), m.priceKg && React.createElement(Field, {
       label: "\u20BA/kg",
       className: "w-32"
     }, React.createElement("input", {
@@ -2967,26 +3391,412 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, "\u0130ptal"))) : React.createElement("div", {
       className: "flex items-center gap-3"
     }, React.createElement("span", {
-      className: "flex-1 font-semibold text-[16px] leading-tight"
-    }, m.name, m.cat === 'alu' && React.createElement("span", {
-      className: "block text-sm font-normal text-label2"
-    }, num(m.kgm), " kg/m \xB7 6 m boy")), React.createElement("span", {
+      className: "flex-1 font-medium text-[16px] leading-tight"
+    }, m.name, (m.kgm || m.barLen || !tracks(m)) && React.createElement("span", {
+      className: "block text-[13px] font-normal text-label2"
+    }, [m.kgm && num(m.kgm) + ' kg/m', m.barLen && num(m.barLen) + ' m boy', !tracks(m) && 'hizmet'].filter(Boolean).join(' · '))), React.createElement("span", {
       className: "text-right tnum"
     }, React.createElement("b", {
-      className: "nw text-[18px]"
+      className: "nw text-[17px]"
     }, tl(m.price)), React.createElement("span", {
       className: "text-label2 text-sm"
-    }, "/", unitOf(m)), m.cat === 'alu' && React.createElement("span", {
+    }, "/", unitOf(m)), m.priceKg && React.createElement("span", {
       className: "block text-sm text-label2 nw"
     }, tl(m.priceKg), "/kg")), React.createElement("button", {
       type: "button",
       "aria-label": m.name + ' fiyatını düzenle',
-      className: "w-11 h-11 rounded-lg grid place-items-center bg-fill hover:bg-fill flex-none",
+      className: "w-10 h-10 rounded-full grid place-items-center text-tint hover:bg-fill flex-none",
       onClick: () => start(m)
     }, React.createElement(Ic, {
       n: "Pencil",
       s: 18
     })))))));
+  }
+  function ItemForm({
+    db,
+    init,
+    onSave,
+    onCancel
+  }) {
+    const sv = x => x == null || x === '' ? '' : String(x).replace('.', ',');
+    const [f, setF] = useState(() => init ? {
+      catId: init.catId,
+      name: init.name,
+      unit: init.unit,
+      price: sv(init.price),
+      priceKg: sv(init.priceKg),
+      kgm: sv(init.kgm),
+      barLen: sv(init.barLen),
+      track: tracks(init),
+      stock: sv(init.stock),
+      critical: sv(init.critical),
+      max: sv(init.max)
+    } : {
+      catId: db.categories[0]?.id || '',
+      name: '',
+      unit: 'adet',
+      price: '',
+      priceKg: '',
+      kgm: '',
+      barLen: '',
+      track: true,
+      stock: '0',
+      critical: '5',
+      max: '50'
+    });
+    const u = (k, v) => setF(s => ({
+      ...s,
+      [k]: v
+    }));
+    const submit = e => {
+      e.preventDefault();
+      if (!f.name.trim() || pfi(f.price) <= 0 || !f.catId) {
+        onSave(null, 'Kategori, ad ve fiyat gerekli');
+        return;
+      }
+      const o = {
+        id: init?.id || 'm' + uid(),
+        catId: f.catId,
+        name: f.name.trim(),
+        unit: f.unit,
+        price: pfi(f.price),
+        track: f.track,
+        stock: init ? init.stock : f.track ? pfi(f.stock) : 0,
+        critical: f.track ? pfi(f.critical) : 0,
+        max: f.track ? Math.max(1, pfi(f.max)) : 1
+      };
+      if (f.unit === 'm') {
+        if (pfi(f.barLen)) o.barLen = pfi(f.barLen);
+        if (pfi(f.kgm)) o.kgm = pfi(f.kgm);
+        if (pfi(f.kgm) && pfi(f.priceKg)) o.priceKg = pfi(f.priceKg);
+      }
+      onSave(o);
+    };
+    const ul = (UNITS[f.unit] || [''])[0];
+    return React.createElement("form", {
+      onSubmit: submit,
+      className: "space-y-3"
+    }, React.createElement("div", {
+      className: "grid grid-cols-2 gap-3"
+    }, React.createElement(Field, {
+      label: "Kategori"
+    }, React.createElement("select", {
+      className: "field",
+      value: f.catId,
+      onChange: e => u('catId', e.target.value)
+    }, db.categories.map(c => React.createElement("option", {
+      key: c.id,
+      value: c.id
+    }, c.name)))), React.createElement(Field, {
+      label: "Birim / hesap t\xFCr\xFC"
+    }, React.createElement("select", {
+      className: "field",
+      value: f.unit,
+      onChange: e => {
+        const v = e.target.value;
+        setF(s => ({
+          ...s,
+          unit: v,
+          track: v === 'saat' ? false : s.track
+        }));
+      }
+    }, Object.entries(UNITS).map(([k, [l, n]]) => React.createElement("option", {
+      key: k,
+      value: k
+    }, n))))), React.createElement(Field, {
+      label: "\xDCr\xFCn / hizmet ad\u0131"
+    }, React.createElement("input", {
+      className: "field",
+      value: f.name,
+      onChange: e => u('name', e.target.value),
+      placeholder: "\xD6rn: 18mm MDF Lam, Priz, Montaj i\u015F\xE7ili\u011Fi"
+    })), React.createElement(Field, {
+      label: `Satış fiyatı (₺/${ul})`
+    }, React.createElement("input", {
+      className: "field tnum",
+      inputMode: "decimal",
+      value: f.price,
+      onChange: e => u('price', e.target.value)
+    })), f.unit === 'm' && React.createElement("div", {
+      className: "grid grid-cols-3 gap-3"
+    }, React.createElement(Field, {
+      label: "Standart boy (m)"
+    }, React.createElement("input", {
+      className: "field tnum",
+      inputMode: "decimal",
+      placeholder: "\xF6rn 6",
+      value: f.barLen,
+      onChange: e => u('barLen', e.target.value)
+    })), React.createElement(Field, {
+      label: "A\u011F\u0131rl\u0131k (kg/m)"
+    }, React.createElement("input", {
+      className: "field tnum",
+      inputMode: "decimal",
+      placeholder: "iste\u011Fe ba\u011Fl\u0131",
+      value: f.kgm,
+      onChange: e => u('kgm', e.target.value)
+    })), React.createElement(Field, {
+      label: "Fiyat (\u20BA/kg)"
+    }, React.createElement("input", {
+      className: "field tnum",
+      inputMode: "decimal",
+      placeholder: "iste\u011Fe ba\u011Fl\u0131",
+      value: f.priceKg,
+      onChange: e => u('priceKg', e.target.value)
+    }))), React.createElement("div", {
+      className: "flex items-center gap-3"
+    }, React.createElement("button", {
+      type: "button",
+      role: "switch",
+      "aria-checked": f.track,
+      className: "sw",
+      onClick: () => u('track', !f.track),
+      "aria-label": "Stok takibi"
+    }), React.createElement("span", {
+      className: "font-medium"
+    }, "Sto\u011Funu takip et ", React.createElement("span", {
+      className: "text-label2"
+    }, "(hizmet ve i\u015F\xE7ilikte kapal\u0131)"))), f.track && React.createElement("div", {
+      className: "grid grid-cols-3 gap-3"
+    }, !init && React.createElement(Field, {
+      label: `Mevcut stok (${ul})`
+    }, React.createElement("input", {
+      className: "field tnum",
+      inputMode: "decimal",
+      value: f.stock,
+      onChange: e => u('stock', e.target.value)
+    })), React.createElement(Field, {
+      label: "Kritik e\u015Fik"
+    }, React.createElement("input", {
+      className: "field tnum",
+      inputMode: "decimal",
+      value: f.critical,
+      onChange: e => u('critical', e.target.value)
+    })), React.createElement(Field, {
+      label: "Raf kapasitesi"
+    }, React.createElement("input", {
+      className: "field tnum",
+      inputMode: "decimal",
+      value: f.max,
+      onChange: e => u('max', e.target.value)
+    }))), init && f.track && React.createElement("p", {
+      className: "text-[13px] text-label2"
+    }, "Stok miktar\u0131 Stok ekran\u0131ndan \"Mal Al\u0131nd\u0131 / Fire\" ile de\u011Fi\u015Fir."), React.createElement("div", {
+      className: "flex gap-2"
+    }, React.createElement("button", {
+      type: "submit",
+      className: "btn bg-tint text-white flex-1"
+    }, React.createElement(Ic, {
+      n: "Check"
+    }), init ? 'Kaydet' : 'Ekle'), onCancel && React.createElement("button", {
+      type: "button",
+      className: "btn bg-fill",
+      onClick: onCancel
+    }, "Vazge\xE7")));
+  }
+  function Catalog({
+    db,
+    set,
+    toast
+  }) {
+    const [adding, setAdding] = useState(false);
+    const [ed, setEd] = useState(null);
+    const [newCat, setNewCat] = useState('');
+    const [tpl, setTpl] = useState('');
+    const saveItem = (o, err) => {
+      if (!o) {
+        toast(err);
+        return;
+      }
+      const exists = db.materials.some(m => m.id === o.id);
+      set(d => ({
+        ...d,
+        materials: exists ? d.materials.map(m => m.id === o.id ? o : m) : [...d.materials, o]
+      }));
+      toast(o.name + (exists ? ' güncellendi' : ' eklendi'));
+      setAdding(false);
+      setEd(null);
+    };
+    const addCat = e => {
+      e.preventDefault();
+      const n = newCat.trim();
+      if (!n) return;
+      if (db.categories.some(c => c.name.toLocaleLowerCase('tr') === n.toLocaleLowerCase('tr'))) {
+        toast('Bu kategori zaten var');
+        return;
+      }
+      set(d => ({
+        ...d,
+        categories: [...d.categories, {
+          id: 'k' + uid(),
+          name: n
+        }]
+      }));
+      setNewCat('');
+      toast(n + ' kategorisi eklendi');
+    };
+    const importTpl = () => {
+      const t = TPL.find(x => x.id === tpl);
+      if (!t) return;
+      let added = 0;
+      set(d => {
+        const cats = [...d.categories];
+        const map = t.cats.map(([, name]) => {
+          let c = cats.find(x => x.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'));
+          if (!c) {
+            c = {
+              id: 'k' + uid(),
+              name
+            };
+            cats.push(c);
+          }
+          return c;
+        });
+        const mats = [...d.materials];
+        t.items.forEach(r => {
+          if (mats.some(m => m.name.toLocaleLowerCase('tr') === r[1].toLocaleLowerCase('tr'))) return;
+          mats.push(mkItem(r, map, 'm' + uid()));
+          added++;
+        });
+        return {
+          ...d,
+          categories: cats,
+          materials: mats
+        };
+      });
+      setTimeout(() => toast(`${t.name} şablonundan ${added} kalem eklendi`), 0);
+      setTpl('');
+    };
+    return React.createElement(Card, {
+      className: "space-y-4"
+    }, React.createElement(H2, {
+      icon: "Package",
+      tone: "bg-igreen",
+      right: !adding && React.createElement("button", {
+        type: "button",
+        className: "chip !bg-tint !text-white flex items-center gap-1",
+        onClick: () => {
+          setAdding(true);
+          setEd(null);
+        }
+      }, React.createElement(Ic, {
+        n: "Plus",
+        s: 16
+      }), "\xDCr\xFCn / Hizmet")
+    }, "\xDCr\xFCnler & Hizmetler"), adding && React.createElement("div", {
+      className: "rounded-xl bg-grouped p-3"
+    }, React.createElement(ItemForm, {
+      db: db,
+      onSave: saveItem,
+      onCancel: () => setAdding(false)
+    })), db.categories.map(c => {
+      const items = db.materials.filter(m => m.catId === c.id);
+      return React.createElement("div", {
+        key: c.id
+      }, React.createElement("div", {
+        className: "flex items-center gap-2 mb-1"
+      }, React.createElement("input", {
+        "aria-label": "Kategori ad\u0131",
+        className: "field !bg-transparent !px-1 !min-h-[36px] font-bold text-[17px] flex-1",
+        defaultValue: c.name,
+        onBlur: e => {
+          const v = e.target.value.trim();
+          if (v && v !== c.name) set(d => ({
+            ...d,
+            categories: d.categories.map(x => x.id === c.id ? {
+              ...x,
+              name: v
+            } : x)
+          }));
+        }
+      }), React.createElement("span", {
+        className: "text-[13px] text-label2 nw"
+      }, items.length, " kalem"), items.length === 0 && React.createElement(Confirm, {
+        className: "w-9 h-9 grid place-items-center text-[#c7c7cc] hover:text-ired",
+        icon: "Trash2",
+        label: "",
+        aria: c.name + ' kategorisini sil',
+        ask: "Silinsin mi?",
+        onYes: () => set(d => ({
+          ...d,
+          categories: d.categories.filter(x => x.id !== c.id)
+        }))
+      })), items.length > 0 && React.createElement("ul", {
+        className: "rounded-xl bg-grouped divide-y divide-sep"
+      }, items.map(m => React.createElement("li", {
+        key: m.id,
+        className: "px-3 py-2"
+      }, ed === m.id ? React.createElement("div", {
+        className: "py-1"
+      }, React.createElement(ItemForm, {
+        db: db,
+        init: m,
+        onSave: saveItem,
+        onCancel: () => setEd(null)
+      }), React.createElement("div", {
+        className: "mt-2 text-right"
+      }, React.createElement(Confirm, {
+        className: "text-ired font-semibold text-[15px]",
+        label: "Bu kalemi sil",
+        ask: "Silinsin mi?",
+        onYes: () => {
+          set(d => ({
+            ...d,
+            materials: d.materials.filter(x => x.id !== m.id)
+          }));
+          setEd(null);
+          toast(m.name + ' silindi');
+        }
+      }))) : React.createElement("button", {
+        type: "button",
+        className: "w-full text-left flex items-center gap-3 min-h-[40px]",
+        onClick: () => {
+          setEd(m.id);
+          setAdding(false);
+        }
+      }, React.createElement("span", {
+        className: "flex-1"
+      }, React.createElement("span", {
+        className: "block font-medium"
+      }, m.name), React.createElement("span", {
+        className: "block text-[13px] text-label2"
+      }, tl(m.price), "/", unitOf(m), tracks(m) ? ` · stok ${qtyTxt(m, m.stock)} · eşik ${num(m.critical)}` : ' · hizmet')), React.createElement(Ic, {
+        n: "ChevronRight",
+        s: 18,
+        className: "text-[#c7c7cc]"
+      }))))));
+    }), React.createElement("form", {
+      onSubmit: addCat,
+      className: "flex gap-2 pt-2 border-t border-sep"
+    }, React.createElement("input", {
+      id: "new-cat",
+      className: "field flex-1",
+      placeholder: "Yeni kategori ad\u0131 (\xF6rn: Kap\u0131 Kollar\u0131)",
+      value: newCat,
+      onChange: e => setNewCat(e.target.value)
+    }), React.createElement("button", {
+      type: "submit",
+      className: "btn bg-fill text-tint"
+    }, "Kategori Ekle")), React.createElement("div", {
+      className: "flex gap-2"
+    }, React.createElement("select", {
+      "aria-label": "Sekt\xF6r \u015Fablonu",
+      className: "field flex-1",
+      value: tpl,
+      onChange: e => setTpl(e.target.value)
+    }, React.createElement("option", {
+      value: ""
+    }, "Haz\u0131r \u015Fablondan \xFCr\xFCn ekle\u2026"), TPL.filter(t => t.items.length).map(t => React.createElement("option", {
+      key: t.id,
+      value: t.id
+    }, t.name, " (", t.items.length, " kalem)"))), React.createElement("button", {
+      type: "button",
+      className: "btn bg-fill text-tint",
+      disabled: !tpl,
+      onClick: importTpl
+    }, "Ekle")), React.createElement("p", {
+      className: "text-[13px] text-label2"
+    }, "\u015Eablon fiyatlar\u0131 \xF6rnektir; kendi fiyatlar\u0131nla g\xFCncelle. Ayn\u0131 adl\u0131 kalemler tekrar eklenmez."));
   }
   function Settings({
     db,
@@ -2997,27 +3807,16 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     const [s, setS] = useState(db.settings);
     const [pin, setPin] = useState('');
     const [newU, setNewU] = useState('');
-    const blank = {
-      cat: 'cam',
-      name: '',
-      price: '',
-      kgm: '',
-      priceKg: '',
-      stock: '0',
-      critical: '5',
-      max: '50'
-    };
-    const [nm, setNm] = useState(blank);
     const [showJson, setShowJson] = useState(false);
     const [paste, setPaste] = useState('');
     const [pending, setPending] = useState(null);
     const json = useMemo(() => JSON.stringify({
       app: 'atolye-defteri',
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       ...db
     }, null, 1), [db, showJson]);
-    const fname = `atolye-yedek-${dKey(new Date())}.json`;
+    const fname = `${(db.settings.shop || 'atolye').replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, '-').slice(0, 40)}-yedek-${dKey(new Date())}.json`;
     const copy = async () => {
       try {
         await navigator.clipboard.writeText(json);
@@ -3061,21 +3860,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       try {
         const d = JSON.parse(txt);
         if (!d || !Array.isArray(d.materials) || !Array.isArray(d.customers)) throw 0;
-        setPending({
-          settings: {
-            pin: '1234',
-            ...(d.settings || db.settings)
-          },
-          users: d.users || DEMO_USERS.map(u => ({
-            ...u
-          })),
-          materials: d.materials,
-          customers: d.customers,
-          transactions: d.transactions || [],
-          jobs: d.jobs || [],
-          stockLogs: d.stockLogs || [],
-          orders: d.orders || []
-        });
+        setPending(migrate(d));
       } catch (e) {
         toast('Geçersiz yedek dosyası');
       }
@@ -3088,36 +3873,6 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       r.readAsText(fl);
       e.target.value = '';
     };
-    const addM = e => {
-      e.preventDefault();
-      if (!nm.name.trim() || pfi(nm.price) <= 0) {
-        toast('Ad ve fiyat gerekli');
-        return;
-      }
-      const m = {
-        id: 'm' + uid(),
-        cat: nm.cat,
-        name: nm.name.trim(),
-        price: pfi(nm.price),
-        stock: pfi(nm.stock),
-        critical: pfi(nm.critical),
-        max: Math.max(1, pfi(nm.max))
-      };
-      if (nm.cat === 'alu') {
-        m.kgm = pfi(nm.kgm) || 1;
-        m.priceKg = pfi(nm.priceKg) || Math.round(m.price / m.kgm);
-      }
-      set(d => ({
-        ...d,
-        materials: [...d.materials, m]
-      }));
-      setNm(blank);
-      toast(m.name + ' eklendi');
-    };
-    const u = (k, v) => setNm(x => ({
-      ...x,
-      [k]: v
-    }));
     const addUser = e => {
       e.preventDefault();
       if (!newU.trim()) return;
@@ -3131,14 +3886,79 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       toast(newU.trim() + ' eklendi');
       setNewU('');
     };
+    const lab = db.settings.workerLabel || 'Usta';
     return React.createElement("div", {
       className: "space-y-4"
     }, React.createElement(Title, null, "Ayarlar"), React.createElement(Card, {
       className: "space-y-3"
     }, React.createElement(H2, {
-      icon: "HardHat",
+      icon: "Store",
+      tone: "bg-[#8e8e93]"
+    }, "\u0130\u015Fletme Bilgileri"), React.createElement(Field, {
+      label: "\u0130\u015Fletme ad\u0131 (ekstre ve sipari\u015Flerde g\xF6r\xFCn\xFCr)"
+    }, React.createElement("input", {
+      id: "set-shop",
+      className: "field",
+      value: s.shop,
+      onChange: e => setS(x => ({
+        ...x,
+        shop: e.target.value
+      }))
+    })), React.createElement("div", {
+      className: "grid grid-cols-2 gap-3"
+    }, React.createElement(Field, {
+      label: "\u0130\u015Fletme telefonu"
+    }, React.createElement("input", {
+      id: "set-phone",
+      className: "field",
+      inputMode: "tel",
+      value: s.phone || '',
+      onChange: e => setS(x => ({
+        ...x,
+        phone: e.target.value
+      }))
+    })), React.createElement(Field, {
+      label: "Tedarik\xE7i WhatsApp"
+    }, React.createElement("input", {
+      id: "set-sup",
+      className: "field",
+      inputMode: "tel",
+      value: s.supplier,
+      onChange: e => setS(x => ({
+        ...x,
+        supplier: e.target.value
+      }))
+    }))), React.createElement("div", null, React.createElement("span", {
+      className: "lbl"
+    }, "\xC7al\u0131\u015Fanlara ne deniyor?"), React.createElement(Seg, {
+      items: ['Usta', 'Çalışan', 'Personel', 'Teknisyen'].map(x => [x, x]),
+      value: s.workerLabel || 'Usta',
+      onChange: v => setS(x => ({
+        ...x,
+        workerLabel: v
+      }))
+    })), React.createElement("button", {
+      type: "button",
+      className: "btn bg-tint text-white w-full",
+      onClick: () => {
+        set(d => ({
+          ...d,
+          settings: {
+            ...d.settings,
+            shop: s.shop.trim() || d.settings.shop,
+            phone: s.phone || '',
+            supplier: s.supplier,
+            workerLabel: s.workerLabel || 'Usta'
+          }
+        }));
+        toast('Kaydedildi');
+      }
+    }, "Kaydet")), React.createElement(Card, {
+      className: "space-y-3"
+    }, React.createElement(H2, {
+      icon: "Users",
       tone: "bg-[#5856d6]"
-    }, "Ustalar / \xC7al\u0131\u015Fanlar"), React.createElement("p", {
+    }, "Ekip"), React.createElement("p", {
       className: "text-[15px] text-label2"
     }, "Giri\u015Fte bu isimler g\xF6r\xFCn\xFCr. Her kay\u0131t (biten i\u015F, malzeme, sipari\u015F) yapan ki\u015Finin ad\u0131yla tutulur."), React.createElement("ul", {
       className: "divide-y divide-sep"
@@ -3146,7 +3966,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       key: x.id,
       className: "py-2 flex items-center gap-3"
     }, React.createElement("span", {
-      className: "w-10 h-10 rounded-full bg-gradient-to-b from-[#a8aebb] to-[#80869a] text-white font-bold grid place-items-center flex-none"
+      className: "w-10 h-10 rounded-full bg-gradient-to-b from-[#a8aebb] to-[#80869a] text-white font-semibold grid place-items-center flex-none"
     }, initials(x.name)), React.createElement("input", {
       "aria-label": "\xC7al\u0131\u015Fan ad\u0131",
       className: "field flex-1",
@@ -3162,7 +3982,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         }));
       }
     }), React.createElement(Confirm, {
-      className: "w-10 h-10 grid place-items-center text-label2",
+      className: "w-10 h-10 grid place-items-center text-[#c7c7cc] hover:text-ired",
       icon: "Trash2",
       label: "",
       aria: x.name + ' sil',
@@ -3181,7 +4001,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, React.createElement("input", {
       id: "new-user",
       className: "field flex-1",
-      placeholder: "Yeni \xE7al\u0131\u015Fan ad\u0131 (\xF6rn: Ali Usta)",
+      placeholder: `Yeni ${lab.toLocaleLowerCase('tr')} adı`,
       value: newU,
       onChange: e => setNewU(e.target.value)
     }), React.createElement("button", {
@@ -3189,50 +4009,23 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "btn bg-tint text-white"
     }, React.createElement(Ic, {
       n: "UserPlus"
-    }), "Ekle"))), React.createElement(Card, {
+    }), "Ekle"))), React.createElement(Catalog, {
+      db: db,
+      set: set,
+      toast: toast
+    }), React.createElement(PriceBoard, {
+      db: db,
+      set: set,
+      toast: toast
+    }), React.createElement(Card, {
       className: "space-y-3"
     }, React.createElement(H2, {
-      icon: "Store",
+      icon: "Lock",
       tone: "bg-[#8e8e93]"
-    }, "D\xFCkkan & \u015Eifre"), React.createElement(Field, {
-      label: "D\xFCkkan ad\u0131 (ekstre ve sipari\u015Fte g\xF6r\xFCn\xFCr)"
-    }, React.createElement("input", {
-      id: "set-shop",
-      className: "field",
-      value: s.shop,
-      onChange: e => setS(x => ({
-        ...x,
-        shop: e.target.value
-      }))
-    })), React.createElement(Field, {
-      label: "Toptanc\u0131 WhatsApp numaras\u0131"
-    }, React.createElement("input", {
-      id: "set-sup",
-      className: "field",
-      inputMode: "tel",
-      value: s.supplier,
-      onChange: e => setS(x => ({
-        ...x,
-        supplier: e.target.value
-      }))
-    })), React.createElement("button", {
-      type: "button",
-      className: "btn bg-tint text-white w-full",
-      onClick: () => {
-        set(d => ({
-          ...d,
-          settings: {
-            ...d.settings,
-            shop: s.shop,
-            supplier: s.supplier
-          }
-        }));
-        toast('Kaydedildi');
-      }
-    }, "Kaydet"), React.createElement("div", {
-      className: "pt-3 border-t border-sep flex gap-2 items-end"
+    }, "\u0130\u015Fveren \u015Eifresi"), React.createElement("div", {
+      className: "flex gap-2 items-end"
     }, React.createElement(Field, {
-      label: "Yeni i\u015Fveren \u015Fifresi (4 rakam)",
+      label: "Yeni \u015Fifre (4 rakam)",
       className: "flex-1"
     }, React.createElement("input", {
       id: "set-pin",
@@ -3257,140 +4050,15 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         toast('Şifre değiştirildi');
       }
     }, "De\u011Fi\u015Ftir")), React.createElement("p", {
-      className: "text-[14px] text-label2"
-    }, "\u015Eifre, ustalar\u0131n i\u015Fveren ekranlar\u0131na yanl\u0131\u015Fl\u0131kla girmesini \xF6nler; veriler bu cihazda tutuldu\u011Fu i\xE7in ger\xE7ek bir g\xFCvenlik kilidi de\u011Fildir.")), React.createElement(PriceBoard, {
-      db: db,
-      set: set,
-      toast: toast
-    }), React.createElement(Card, null, React.createElement("form", {
-      onSubmit: addM,
-      className: "space-y-3"
-    }, React.createElement(H2, {
-      icon: "PlusSquare",
-      tone: "bg-igreen"
-    }, "Yeni Malzeme T\xFCr\xFC"), React.createElement(Seg, {
-      items: Object.entries(CATS),
-      value: nm.cat,
-      onChange: k => u('cat', k)
-    }), React.createElement(Field, {
-      label: "Malzeme ad\u0131"
-    }, React.createElement("input", {
-      id: "nm-name",
-      className: "field",
-      value: nm.name,
-      onChange: e => u('name', e.target.value),
-      placeholder: nm.cat === 'alu' ? 'Örn: 30x30 Kutu Profil' : 'Örn: 5mm Satina Cam'
-    })), React.createElement("div", {
-      className: "grid grid-cols-2 gap-3"
-    }, React.createElement(Field, {
-      label: nm.cat === 'alu' ? 'Fiyat ₺/m' : 'Fiyat ₺/m²'
-    }, React.createElement("input", {
-      id: "nm-price",
-      className: "field tnum",
-      inputMode: "decimal",
-      value: nm.price,
-      onChange: e => u('price', e.target.value)
-    })), nm.cat === 'alu' ? React.createElement(Field, {
-      label: "A\u011F\u0131rl\u0131k kg/m"
-    }, React.createElement("input", {
-      id: "nm-kgm",
-      className: "field tnum",
-      inputMode: "decimal",
-      value: nm.kgm,
-      onChange: e => u('kgm', e.target.value)
-    })) : React.createElement(Field, {
-      label: "Ba\u015Flang\u0131\xE7 sto\u011Fu (m\xB2)"
-    }, React.createElement("input", {
-      id: "nm-stock",
-      className: "field tnum",
-      inputMode: "decimal",
-      value: nm.stock,
-      onChange: e => u('stock', e.target.value)
-    })), nm.cat === 'alu' && React.createElement(React.Fragment, null, React.createElement(Field, {
-      label: "Fiyat \u20BA/kg"
-    }, React.createElement("input", {
-      id: "nm-pkg",
-      className: "field tnum",
-      inputMode: "decimal",
-      value: nm.priceKg,
-      onChange: e => u('priceKg', e.target.value)
-    })), React.createElement(Field, {
-      label: "Ba\u015Flang\u0131\xE7 sto\u011Fu (m)"
-    }, React.createElement("input", {
-      id: "nm-stock2",
-      className: "field tnum",
-      inputMode: "decimal",
-      value: nm.stock,
-      onChange: e => u('stock', e.target.value)
-    }))), React.createElement(Field, {
-      label: "Kritik e\u015Fik"
-    }, React.createElement("input", {
-      id: "nm-crit",
-      className: "field tnum",
-      inputMode: "decimal",
-      value: nm.critical,
-      onChange: e => u('critical', e.target.value)
-    })), React.createElement(Field, {
-      label: "Raf kapasitesi"
-    }, React.createElement("input", {
-      id: "nm-max",
-      className: "field tnum",
-      inputMode: "decimal",
-      value: nm.max,
-      onChange: e => u('max', e.target.value)
-    }))), React.createElement("button", {
-      type: "submit",
-      className: "btn bg-tint text-white w-full"
-    }, React.createElement(Ic, {
-      n: "Plus"
-    }), "Malzemeyi Ekle")), React.createElement("details", {
-      className: "mt-3"
-    }, React.createElement("summary", {
-      className: "font-bold text-tint py-2"
-    }, "Kay\u0131tl\u0131 malzemeler (", db.materials.length, ") ve kritik e\u015Fikler"), React.createElement("ul", {
-      className: "divide-y divide-sep"
-    }, db.materials.map(m => React.createElement("li", {
-      key: m.id,
-      className: "py-2 flex items-center gap-2"
-    }, React.createElement("span", {
-      className: "flex-1 text-[15px]"
-    }, React.createElement("b", null, m.name), " ", React.createElement("span", {
-      className: "text-label2"
-    }, "\xB7 ", CATS[m.cat])), React.createElement("label", {
-      className: "text-sm text-label2 flex items-center gap-1"
-    }, "E\u015Fik", React.createElement("input", {
-      "aria-label": m.name + ' kritik eşik',
-      className: "field tnum w-20 !min-h-[40px]",
-      inputMode: "decimal",
-      defaultValue: num(m.critical),
-      onBlur: e => {
-        const v = pfi(e.target.value);
-        set(d => ({
-          ...d,
-          materials: d.materials.map(x => x.id === m.id ? {
-            ...x,
-            critical: v
-          } : x)
-        }));
-      }
-    })), React.createElement(Confirm, {
-      className: "w-10 h-10 grid place-items-center text-label2",
-      icon: "Trash2",
-      label: "",
-      aria: m.name + ' sil',
-      ask: "Sil?",
-      onYes: () => set(d => ({
-        ...d,
-        materials: d.materials.filter(x => x.id !== m.id)
-      }))
-    })))))), React.createElement(Card, {
+      className: "text-[13px] text-label2"
+    }, "\u015Eifre, \xE7al\u0131\u015Fanlar\u0131n i\u015Fveren ekranlar\u0131na yanl\u0131\u015Fl\u0131kla girmesini \xF6nler; veriler bu cihazda tutuldu\u011Fu i\xE7in ger\xE7ek bir g\xFCvenlik kilidi de\u011Fildir.")), React.createElement(Card, {
       className: "space-y-3"
     }, React.createElement(H2, {
       icon: "HardDriveDownload",
       tone: "bg-[#5856d6]"
-    }, "JSON Yedek"), React.createElement("p", {
+    }, "Yedek"), React.createElement("p", {
       className: "text-[15px] text-label2"
-    }, "Veriler yaln\u0131zca bu cihaz\u0131n taray\u0131c\u0131s\u0131nda saklan\u0131r. D\xFCzenli yedek al."), React.createElement("div", {
+    }, "Veriler yaln\u0131zca bu cihazda saklan\u0131r. D\xFCzenli yedek al; ba\u015Fka cihaza ta\u015F\u0131mak i\xE7in de yede\u011Fi kullan."), React.createElement("div", {
       className: "grid grid-cols-2 gap-2"
     }, React.createElement("button", {
       type: "button",
@@ -3420,7 +4088,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }), "Panoya Kopyala")), React.createElement("div", {
       className: "pt-3 border-t border-sep space-y-2"
     }, React.createElement("p", {
-      className: "font-bold"
+      className: "font-semibold"
     }, "Yedekten geri y\xFCkle"), React.createElement("input", {
       id: "json-file",
       type: "file",
@@ -3442,7 +4110,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "rounded-xl bg-[#fff8e1] p-3 space-y-2"
     }, React.createElement("p", {
       className: "font-semibold"
-    }, "Yedek okundu: ", pending.users.length, " \xE7al\u0131\u015Fan, ", pending.customers.length, " m\xFC\u015Fteri, ", pending.transactions.length, " i\u015Flem, ", pending.materials.length, " malzeme, ", pending.jobs.length, " i\u015F. Mevcut verilerin yerine ge\xE7ecek."), React.createElement("div", {
+    }, "Yedek okundu: ", pending.settings.shop || 'İsimsiz işletme', " \xB7 ", pending.users.length, " \xE7al\u0131\u015Fan, ", pending.customers.length, " m\xFC\u015Fteri, ", pending.materials.length, " \xFCr\xFCn, ", pending.jobs.length, " i\u015F. Mevcut verilerin yerine ge\xE7ecek."), React.createElement("div", {
       className: "flex gap-2"
     }, React.createElement("button", {
       type: "button",
@@ -3463,45 +4131,44 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, React.createElement(H2, {
       icon: "RotateCcw",
       tone: "bg-ired"
-    }, "Verileri S\u0131f\u0131rla"), React.createElement("p", {
-      className: "text-[15px] text-label2"
-    }, "Demo: 22 \xFCr\xFCnl\xFCk katalog, 3 usta, 4 m\xFC\u015Fteri, bug\xFCn\xFCn bitmi\u015F ve bekleyen i\u015Fleri, sipari\u015Fler ve stok kay\u0131tlar\u0131."), React.createElement(Confirm, {
-      className: "btn w-full bg-ired text-white",
-      icon: "RotateCcw",
-      label: "Demo Verilerini Y\xFCkle (S\u0131f\u0131rla)",
-      ask: "T\xFCm veriler silinip demo y\xFCklensin mi?",
-      onYes: () => {
-        const d = demo();
-        setAll(d);
-        setS(d.settings);
-        toast('Demo verileri yüklendi');
-      }
-    }), React.createElement(Confirm, {
+    }, "S\u0131f\u0131rla"), React.createElement(Confirm, {
       className: "btn w-full bg-fill text-ired",
       icon: "Trash2",
-      label: "Bo\u015F Ba\u015Fla (Katalog ve ustalar kals\u0131n)",
-      ask: "M\xFC\u015Fteri, i\u015F, sipari\u015F ve kay\u0131tlar silinsin mi?",
+      label: "Kay\u0131tlar\u0131 Temizle (\xFCr\xFCnler ve ekip kals\u0131n)",
+      ask: "M\xFC\u015Fteri, i\u015F, sipari\u015F ve hareketler silinsin mi?",
       onYes: () => {
-        const d = demo();
         setAll({
-          ...d,
-          users: db.users,
-          settings: db.settings,
+          ...db,
           customers: [],
           transactions: [],
           jobs: [],
           stockLogs: [],
           orders: []
         });
-        toast('Defter temizlendi');
+        toast('Kayıtlar temizlendi');
       }
-    })), React.createElement("p", {
-      className: "text-center text-sm text-label2 pb-2"
-    }, "\xD6rnek m\xFC\u015Fteri, usta ve telefonlar demo ama\xE7l\u0131d\u0131r."));
+    }), React.createElement(Confirm, {
+      className: "btn w-full bg-fill text-ired",
+      icon: "Wand2",
+      label: "Kurulumu Ba\u015Ftan Yap",
+      ask: "Her \u015Fey silinip kurulum sihirbaz\u0131 a\xE7\u0131ls\u0131n m\u0131?",
+      onYes: () => setAll(emptyDb())
+    }), React.createElement(Confirm, {
+      className: "btn w-full bg-fill text-tint",
+      icon: "Eye",
+      label: "\xD6rnek Veriyle Dene (cam at\xF6lyesi)",
+      ask: "T\xFCm veriler silinip \xF6rnek veri y\xFCklensin mi?",
+      onYes: () => {
+        const d = demo();
+        setAll(d);
+        setS(d.settings);
+        toast('Örnek veriler yüklendi');
+      }
+    })));
   }
   const TABS = {
     isveren: [['rapor', 'Günlük Rapor', 'LayoutDashboard'], ['isler', 'İşler', 'ClipboardList'], ['borc', 'Borç Defteri', 'BookOpen'], ['stok', 'Stok & Sipariş', 'Boxes'], ['ayarlar', 'Ayarlar', 'Settings']],
-    usta: [['isler', 'İşlerim', 'ClipboardList'], ['hesap', 'Ölçü Hesapla', 'Calculator'], ['stok', 'Stok & Sipariş', 'Boxes']]
+    usta: [['isler', 'İşlerim', 'ClipboardList'], ['hesap', 'Hesapla', 'Calculator'], ['stok', 'Stok & Sipariş', 'Boxes']]
   };
   function App() {
     const [db, setDb] = useState(load);
@@ -3527,6 +4194,13 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       setTab(k);
       window.scrollTo(0, 0);
     };
+    if (!db.settings.setupDone) return React.createElement(Setup, {
+      onDone: d => {
+        setDb(d);
+        setSession(null);
+        window.scrollTo(0, 0);
+      }
+    });
     if (!session) return React.createElement(Login, {
       db: db,
       onLogin: s => {
@@ -3539,7 +4213,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     const role = session.role;
     const actor = role === 'isveren' ? 'isveren' : session.uid;
     const tabs = TABS[role];
-    const crit = db.materials.filter(m => m.stock <= m.critical).length;
+    const crit = db.materials.filter(m => tracks(m) && m.stock <= m.critical).length;
     const p = {
       db,
       set: setDb,
@@ -3571,7 +4245,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "text-[12px] text-label2 flex items-center gap-1.5 truncate"
     }, React.createElement("span", {
       className: 'rounded-full px-1.5 py-px text-[11px] font-bold text-white ' + (role === 'isveren' ? 'bg-tint' : 'bg-iorange')
-    }, role === 'isveren' ? 'İşveren' : 'Usta'), role === 'usta' ? who(db, actor) + ' · ' : '', fDate(new Date()))), React.createElement("button", {
+    }, role === 'isveren' ? 'İşveren' : db.settings.workerLabel || 'Usta'), role === 'usta' ? who(db, actor) + ' · ' : '', fDate(new Date()))), React.createElement("button", {
       type: "button",
       className: "text-tint text-[17px] min-h-[44px] px-1 flex items-center gap-1",
       onClick: () => {

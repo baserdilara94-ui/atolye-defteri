@@ -2,7 +2,7 @@
   "name": "Atölye Defteri",
   "short_name": "Atölye Defteri",
   "lang": "tr",
-  "description": "Cam, ayna ve alüminyum atölyesi için iş, ölçü, borç ve stok defteri",
+  "description": "Esnaf ve atölyeler için iş, hesap, borç ve stok defteri",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
