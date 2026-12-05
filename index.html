@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atölye Defteri">
+<title>Atölye Defteri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.1"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{navy:'#0b1f3a',ant:'#23272e',ground:'#eceef1'},fontFamily:{sans:['Barlow','Segoe UI','Roboto','sans-serif'],cond:['"Barlow Condensed"','Barlow','sans-serif']}}}}
+</script>
+<style>
+/* VOICE work, sanayi esnafı; yüksek kontrast, atölye ışığında okunur
+   IDEA dükkan tezgâhındaki iş defteri: girişte rol seçimi, patron rapor okur, usta işini yapar
+   PICTURE işverende günlük rapor panosu, ustada iş kartları ve hesap sonucu
+   COLOUR açık gri zemin, beyaz kartlar, lacivert (işveren) / antrasit (usta) bant, kırmızı borç, yeşil ödeme, turuncu stok
+   TYPE Barlow Condensed 700 başlık + Barlow metin
+   LAYOUT tek sütun, max 760px, sabit alt gezinme; giriş ekranı tam ekran iki büyük kart */
+:root{color-scheme:light}
+html,body{background:#eceef1;color:#0b1f3a}
+body{font-family:Barlow,'Segoe UI',sans-serif;font-size:16px;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.nav{padding-bottom:env(safe-area-inset-bottom,0px)}
+.tnum{font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}
+input,select,textarea{font-size:16px}
+.field{width:100%;min-height:48px;border:2px solid #b8bfca;border-radius:10px;padding:8px 12px;background:#fff;color:#0b1f3a}
+.field:focus{outline:none;border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.2)}
+.btn{min-height:48px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;transition:transform .05s,filter .1s;text-align:center}
+.btn:active{transform:translateY(1px);filter:brightness(.92)}
+.btn:focus-visible,.chip:focus-visible,.tile:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.chip{min-height:44px;border-radius:999px;padding:0 14px;font-weight:600;border:2px solid #b8bfca;background:#fff}
+.chip[aria-pressed=true]{background:#0b1f3a;color:#fff;border-color:#0b1f3a}
+.lbl{display:block;font-weight:600;font-size:14px;margin-bottom:4px;color:#2b2f36}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+.sw{width:52px;height:30px;border-radius:999px;background:#b8bfca;position:relative;flex:none;transition:background .15s}
+.sw[aria-checked=true]{background:#0f7b3f}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]::after{left:25px}
+.key{height:64px;border-radius:14px;background:#fff;color:#0b1f3a;font:700 28px Barlow,sans-serif}
+.key:active{background:#dbe3f0}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.shake{animation:shake .35s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head><body style="margin:0">
+<div id="root"></div>
+<div id="boot" style="padding:24px;font-family:sans-serif">Yükleniyor…</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/lucide-react@0.263.1/dist/umd/lucide-react.min.js"></script>
+
+<script src="app.js"></script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body></html>
