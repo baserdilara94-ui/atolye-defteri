@@ -1044,11 +1044,82 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "mt-6 text-[17px] text-label2"
     }, "Hen\xFCz \xE7al\u0131\u015Fan eklenmemi\u015F. \u0130\u015Fveren, Ayarlar ekran\u0131ndan usta ekleyebilir."))));
   }
+  const ListRow = ({
+    icon,
+    tone = 'bg-tint',
+    title,
+    sub,
+    right,
+    onClick,
+    last,
+    danger
+  }) => React.createElement("button", {
+    type: "button",
+    className: "w-full text-left flex items-center gap-3 pl-4 bg-white active:bg-fill",
+    onClick: onClick
+  }, React.createElement("span", {
+    className: 'w-9 h-9 rounded-[10px] text-white grid place-items-center flex-none ' + tone
+  }, React.createElement(Ic, {
+    n: icon,
+    s: 20
+  })), React.createElement("span", {
+    className: 'flex-1 flex items-center gap-2 py-3 pr-3 min-h-[60px] ' + (last ? '' : 'border-b border-sep')
+  }, React.createElement("span", {
+    className: "flex-1"
+  }, React.createElement("span", {
+    className: 'block font-semibold text-[17px] leading-tight ' + (danger ? 'text-ired' : '')
+  }, title), sub && React.createElement("span", {
+    className: "block text-label2 text-[14px] leading-snug mt-0.5"
+  }, sub)), right != null && React.createElement("span", {
+    className: "text-label2 text-[16px] tnum nw"
+  }, right), React.createElement(Ic, {
+    n: "ChevronRight",
+    s: 18,
+    className: "text-[#c7c7cc] flex-none"
+  })));
+  const List = ({
+    children
+  }) => React.createElement("div", {
+    className: "card overflow-hidden"
+  }, children);
+  const Fold = ({
+    icon,
+    tone = 'bg-tint',
+    title,
+    right,
+    children
+  }) => React.createElement("details", {
+    className: "card group"
+  }, React.createElement("summary", {
+    className: "flex items-center gap-3 pl-4 pr-3 py-3 min-h-[60px]"
+  }, React.createElement("span", {
+    className: 'w-9 h-9 rounded-[10px] text-white grid place-items-center flex-none ' + tone
+  }, React.createElement(Ic, {
+    n: icon,
+    s: 20
+  })), React.createElement("span", {
+    className: "flex-1 font-semibold text-[17px]"
+  }, title), right != null && React.createElement("span", {
+    className: "text-label2 text-[16px] tnum nw"
+  }, right), React.createElement(Ic, {
+    n: "ChevronRight",
+    s: 18,
+    className: "text-[#c7c7cc] transition-transform group-open:rotate-90"
+  })), React.createElement("div", {
+    className: "px-4 pb-4 border-t border-sep pt-3"
+  }, children));
+  const SecHead = ({
+    children
+  }) => React.createElement("p", {
+    className: "text-[13px] font-semibold text-label2 uppercase tracking-wide px-4 pt-2 -mb-2"
+  }, children);
   function Report({
     db,
     go
   }) {
     const [day, setDay] = useState(dKey(new Date()));
+    const today = dKey(new Date());
+    const isToday = day === today;
     const onDay = x => x && dKey(x) === day;
     const doneJobs = db.jobs.filter(j => j.done && onDay(j.doneAt)).sort((a, b) => new Date(a.doneAt) - new Date(b.doneAt));
     const logs = db.stockLogs.filter(l => onDay(l.date));
@@ -1057,264 +1128,239 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     const txs = db.transactions.filter(t => onDay(t.date)).sort((a, b) => new Date(b.date) - new Date(a.date));
     const paid = txs.filter(t => t.type === 'odeme').reduce((s, t) => s + t.amount, 0);
     const sold = txs.filter(t => t.type === 'borc').reduce((s, t) => s + t.amount, 0);
-    const byUnit = arr => {
-      const o = {};
-      arr.forEach(l => {
-        const m = matOf(db, l.mid);
-        if (m) {
-          const k = unitOf(m);
-          o[k] = (o[k] || 0) + l.qty;
-        }
-      });
-      return Object.entries(o).map(([k, v]) => num(v) + ' ' + k).join(' · ');
-    };
     const newJobs = db.jobs.filter(j => onDay(j.createdAt));
-    const arrived = db.orders.filter(o => o.status === 'geldi' && onDay(o.arrivedAt));
     const pending = db.orders.filter(o => o.status === 'bekliyor');
     const crit = db.materials.filter(m => tracks(m) && m.stock <= m.critical);
     const pendQ = mid => pending.reduce((s, o) => s + o.items.filter(i => i.mid === mid).reduce((a, i) => a + i.qty, 0), 0);
-    const gap = crit.map(m => {
-      const eksik = Math.max(0, m.max - m.stock);
-      return {
-        m,
-        eksik,
-        cost: eksik * m.price,
-        ordered: pendQ(m.id)
-      };
-    });
-    const gapCost = gap.reduce((s, g) => s + Math.max(0, g.eksik - g.ordered) * g.m.price, 0);
+    const notOrdered = crit.filter(m => !pendQ(m.id));
+    const gapCost = crit.reduce((s, m) => s + Math.max(0, m.max - m.stock - pendQ(m.id)) * m.price, 0);
     const open = db.jobs.filter(j => !j.done);
-    const late = open.filter(j => dKey(j.due) < dKey(new Date()));
+    const late = open.filter(j => dKey(j.due) < today);
+    const dueToday = open.filter(j => dKey(j.due) === today);
+    const debtors = db.customers.map(c => balanceOf(db.transactions, c.id)).filter(b => b > 0.005);
+    const receivable = debtors.reduce((a, b) => a + b, 0);
     const people = [...db.users.map(u => u.id), 'isveren'].filter(id => id !== 'isveren' || doneJobs.some(j => j.doneBy === 'isveren') || used.some(l => l.by === 'isveren'));
-    const isToday = day === dKey(new Date());
-    const Tile = ({
-      label,
-      value,
-      sub,
-      tone = 'text-label'
-    }) => React.createElement("div", {
-      className: "bg-white rounded-2xl p-3"
-    }, React.createElement("p", {
-      className: "text-[14px] font-semibold text-label2"
-    }, label), React.createElement("p", {
-      className: 'font-bold tracking-tight text-[30px] leading-tight tnum nw ' + tone
-    }, value), sub && React.createElement("p", {
-      className: "text-[14px] text-label2 tnum"
-    }, sub));
+    const alerts = [late.length && {
+      icon: 'AlertCircle',
+      tone: 'bg-ired',
+      title: `${late.length} iş gecikti`,
+      sub: late.slice(0, 2).map(j => j.customer || 'İsimsiz').join(', '),
+      go: 'isler'
+    }, notOrdered.length && {
+      icon: 'PackageX',
+      tone: 'bg-iorange',
+      title: `${notOrdered.length} ürün bitmek üzere`,
+      sub: 'Siparişi verilmedi: ' + notOrdered.slice(0, 2).map(m => m.name).join(', ') + (notOrdered.length > 2 ? '…' : ''),
+      go: 'stok'
+    }, dueToday.length && {
+      icon: 'CalendarCheck',
+      tone: 'bg-tint',
+      title: `${dueToday.length} iş bugün teslim edilecek`,
+      go: 'isler'
+    }, pending.length && {
+      icon: 'Truck',
+      tone: 'bg-[#ffcc00]',
+      title: `${pending.length} sipariş yolda`,
+      sub: 'Gelince "Geldi" deyip stoğa işleyin',
+      go: 'stok',
+      tab: 'siparis'
+    }].filter(Boolean);
     return React.createElement("div", {
-      className: "space-y-4"
-    }, React.createElement(Title, {
-      sub: `${doneJobs.length} iş bitti · ${tl(paid)} tahsilat · ${crit.length} üründe açık var`
-    }, "G\xFCnl\xFCk Rapor"), React.createElement(DayNav, {
-      day: day,
-      setDay: setDay
-    }), React.createElement("div", {
-      className: "grid gap-3",
-      style: {
-        gridTemplateColumns: 'repeat(auto-fit,minmax(10.5em,1fr))'
-      }
-    }, React.createElement(Tile, {
-      label: "Biten i\u015F",
-      value: doneJobs.length,
-      sub: `${newJobs.length} yeni iş geldi`
-    }), React.createElement(Tile, {
-      label: "Tahsilat",
-      value: tl(paid),
-      tone: "text-igreenT",
-      sub: `${txs.filter(t => t.type === 'odeme').length} ödeme`
-    }), React.createElement(Tile, {
-      label: "Yaz\u0131lan i\u015F/bor\xE7",
-      value: tl(sold),
-      tone: "text-ired",
-      sub: `${txs.filter(t => t.type === 'borc').length} kayıt`
-    }), React.createElement(Tile, {
-      label: "Giden malzeme",
-      value: `${used.length} kayıt`,
-      sub: byUnit(used) || 'Malzeme çıkışı yok'
-    })), crit.length > 0 && React.createElement("section", {
-      className: "rounded-2xl bg-[#fff3e0] p-4"
-    }, React.createElement(H2, {
-      icon: "AlertTriangle",
-      tone: "bg-iorange",
-      right: React.createElement("span", {
-        className: "font-bold text-iorangeT tnum nw"
-      }, "Tahmini ", tl(gapCost))
-    }, "\xDCr\xFCn A\xE7\u0131\u011F\u0131"), React.createElement("div", {
-      className: "overflow-x-auto"
-    }, React.createElement("table", {
-      className: "w-full text-[15px]"
-    }, React.createElement("thead", null, React.createElement("tr", {
-      className: "text-left text-iorangeT border-b border-sep"
-    }, React.createElement("th", {
-      className: "py-1.5"
-    }, "\xDCr\xFCn"), React.createElement("th", {
-      className: "py-1.5 text-right"
-    }, "Kalan"), React.createElement("th", {
-      className: "py-1.5 text-right pl-3"
-    }, "Eksik"), React.createElement("th", {
-      className: "py-1.5 text-right pl-3"
-    }, "Sipari\u015Fte"))), React.createElement("tbody", null, gap.map(g => React.createElement("tr", {
-      key: g.m.id,
-      className: "border-b border-sep"
-    }, React.createElement("td", {
-      className: "py-2 font-semibold"
-    }, g.m.name), React.createElement("td", {
-      className: "py-2 text-right tnum nw"
-    }, num(g.m.stock), " ", unitOf(g.m)), React.createElement("td", {
-      className: "py-2 text-right tnum nw pl-3 font-bold text-iorangeT"
-    }, num(g.eksik), " ", unitOf(g.m)), React.createElement("td", {
-      className: "py-2 text-right tnum nw pl-3"
-    }, g.ordered ? React.createElement("span", {
-      className: "text-igreenT font-semibold"
-    }, num(g.ordered), " ", unitOf(g.m)) : React.createElement("span", {
-      className: "text-ired font-semibold"
-    }, "Yok"))))))), React.createElement("p", {
-      className: "text-[14px] text-iorangeT mt-2"
-    }, "Eksik = raf kapasitesine tamamlamak i\xE7in gereken. Tahmini tutar sipari\u015Fte olmayan k\u0131s\u0131m i\xE7in g\xFCncel fiyatla hesapland\u0131."), React.createElement("button", {
+      className: "space-y-5"
+    }, React.createElement("div", {
+      className: "flex items-end justify-between gap-3 pt-2"
+    }, React.createElement("div", null, React.createElement("h1", {
+      className: "font-bold tracking-tight text-[34px] leading-[1.05]"
+    }, isToday ? 'Bugün' : GUN[new Date(day + 'T12:00').getDay()]), React.createElement("p", {
+      className: "text-label2 text-[15px] tnum"
+    }, fDate(day + 'T12:00'))), React.createElement("div", {
+      className: "flex items-center gap-1"
+    }, React.createElement("button", {
       type: "button",
-      className: "btn w-full mt-3 bg-iorange text-white",
-      onClick: () => go('stok')
+      "aria-label": "\xD6nceki g\xFCn",
+      className: "w-11 h-11 grid place-items-center rounded-full bg-white text-tint",
+      onClick: () => {
+        const d = new Date(day + 'T12:00');
+        d.setDate(d.getDate() - 1);
+        setDay(dKey(d));
+      }
     }, React.createElement(Ic, {
-      n: "ShoppingCart"
-    }), "Stok & Sipari\u015F Ekran\u0131na Git")), React.createElement(Card, null, React.createElement(H2, {
-      icon: "HardHat",
-      tone: "bg-[#5856d6]"
-    }, "Ekip ", isToday ? 'bugün' : 'bu gün', " ne yapt\u0131?"), React.createElement("div", {
+      n: "ChevronLeft",
+      s: 22
+    })), isToday ? React.createElement("span", {
+      className: "w-11"
+    }) : React.createElement("button", {
+      type: "button",
+      className: "chip !bg-white !text-tint",
+      onClick: () => setDay(today)
+    }, "Bug\xFCn"), React.createElement("button", {
+      type: "button",
+      "aria-label": "Sonraki g\xFCn",
+      disabled: isToday,
+      className: "w-11 h-11 grid place-items-center rounded-full bg-white text-tint disabled:opacity-30",
+      onClick: () => {
+        const d = new Date(day + 'T12:00');
+        d.setDate(d.getDate() + 1);
+        setDay(dKey(d));
+      }
+    }, React.createElement(Ic, {
+      n: "ChevronRight",
+      s: 22
+    })))), React.createElement("section", {
+      className: "card p-5"
+    }, React.createElement("p", {
+      className: "text-label2 font-medium"
+    }, "Kasaya giren"), React.createElement("p", {
+      className: "font-bold tracking-tight text-[44px] leading-none tnum text-igreenT mt-1"
+    }, tl(paid)), React.createElement("div", {
+      className: "grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-sep"
+    }, React.createElement("div", null, React.createElement("p", {
+      className: "text-label2 text-[14px]"
+    }, "Biten i\u015F"), React.createElement("p", {
+      className: "font-bold text-[26px] tnum leading-tight"
+    }, doneJobs.length)), React.createElement("div", null, React.createElement("p", {
+      className: "text-label2 text-[14px]"
+    }, "Yaz\u0131lan i\u015F (bor\xE7)"), React.createElement("p", {
+      className: "font-bold text-[26px] tnum leading-tight nw"
+    }, tl(sold))))), isToday && React.createElement(React.Fragment, null, React.createElement(SecHead, null, "\u0130lgilenmen gerekenler"), alerts.length ? React.createElement(List, null, alerts.map((a, i) => React.createElement(ListRow, {
+      key: i,
+      icon: a.icon,
+      tone: a.tone,
+      title: a.title,
+      sub: a.sub,
+      onClick: () => go(a.go, a.tab ? {
+        tab: a.tab
+      } : null),
+      last: i === alerts.length - 1
+    }))) : React.createElement("div", {
+      className: "card p-4 flex items-center gap-3"
+    }, React.createElement("span", {
+      className: "w-9 h-9 rounded-[10px] bg-igreen text-white grid place-items-center"
+    }, React.createElement(Ic, {
+      n: "Check",
+      s: 20
+    })), React.createElement("span", {
+      className: "font-semibold text-[17px]"
+    }, "Acil bir \u015Fey yok")), receivable > 0 && React.createElement(List, null, React.createElement(ListRow, {
+      icon: "BookOpen",
+      tone: "bg-ired",
+      title: "Alacaklar",
+      sub: `${debtors.length} müşteride açık hesap`,
+      right: tl(receivable),
+      onClick: () => go('borc'),
+      last: true
+    }))), React.createElement(SecHead, null, "Ayr\u0131nt\u0131lar"), React.createElement("div", {
       className: "space-y-3"
+    }, React.createElement(Fold, {
+      icon: "Users",
+      tone: "bg-[#5856d6]",
+      title: "Ekip ne yapt\u0131",
+      right: `${doneJobs.length} iş`
+    }, React.createElement("div", {
+      className: "space-y-4"
     }, people.map(pid => {
       const js = doneJobs.filter(j => j.doneBy === pid);
       const us = used.filter(l => l.by === pid);
-      const ins = inLogs.filter(l => l.by === pid);
       return React.createElement("div", {
-        key: pid,
-        className: "rounded-xl border border-sep p-3"
+        key: pid
       }, React.createElement("div", {
         className: "flex items-center gap-3"
       }, React.createElement("span", {
-        className: "w-11 h-11 rounded-full bg-gradient-to-b from-[#a8aebb] to-[#80869a] text-white font-bold tracking-tight text-[19px] grid place-items-center flex-none"
-      }, initials(who(db, pid))), React.createElement("div", {
-        className: "flex-1"
-      }, React.createElement("p", {
-        className: "font-bold text-[18px] leading-tight"
-      }, who(db, pid)), React.createElement("p", {
-        className: "text-[14px] text-label2"
-      }, js.length, " i\u015F bitirdi \xB7 ", us.length, " malzeme kayd\u0131", ins.length ? ` · ${ins.length} mal teslim aldı` : '')), React.createElement("span", {
-        className: 'font-bold tracking-tight text-[30px] ' + (js.length ? 'text-igreenT' : 'text-[#c7c7cc]')
-      }, js.length)), js.length > 0 && React.createElement("ul", {
-        className: "mt-2 space-y-1.5"
+        className: "w-9 h-9 rounded-full bg-gradient-to-b from-[#a8aebb] to-[#80869a] text-white font-semibold text-[15px] grid place-items-center flex-none"
+      }, initials(who(db, pid))), React.createElement("span", {
+        className: "flex-1 font-semibold"
+      }, who(db, pid)), React.createElement("span", {
+        className: 'font-bold tnum ' + (js.length ? 'text-igreenT' : 'text-[#c7c7cc]')
+      }, js.length, " i\u015F")), js.length > 0 && React.createElement("ul", {
+        className: "mt-1.5 pl-12 space-y-1 text-[15px]"
       }, js.map(j => React.createElement("li", {
-        key: j.id,
-        className: "flex gap-2 text-[15px]"
+        key: j.id
       }, React.createElement("span", {
-        className: "rounded bg-igreen text-white px-1.5 font-bold tnum h-fit nw"
-      }, fTime(j.doneAt)), React.createElement("span", null, React.createElement("b", null, j.customer), " \u2014 ", j.note)))), us.length > 0 && React.createElement("ul", {
-        className: "mt-2 pt-2 border-t border-sep space-y-1"
+        className: "tnum text-label2"
+      }, fTime(j.doneAt)), " ", j.customer, " \u2014 ", j.note))), us.length > 0 && React.createElement("ul", {
+        className: "mt-1.5 pl-12 space-y-0.5 text-[14px] text-label2"
       }, us.map(l => {
         const m = matOf(db, l.mid);
         return m && React.createElement("li", {
-          key: l.id,
-          className: "flex justify-between gap-3 text-[15px]"
-        }, React.createElement("span", null, React.createElement("span", {
-          className: l.type === 'fire' ? 'text-iorangeT font-semibold' : ''
-        }, l.type === 'fire' ? 'Fire: ' : ''), m.name), React.createElement("span", {
-          className: "tnum nw font-semibold"
-        }, qtyTxt(m, l.qty)));
-      })), js.length === 0 && us.length === 0 && React.createElement("p", {
-        className: "text-label2 mt-1 text-[15px]"
-      }, "Bu g\xFCn kay\u0131t yok."));
-    }))), React.createElement(Card, null, React.createElement(H2, {
-      icon: "Truck",
-      tone: "bg-[#ff9500]",
-      right: pending.length ? React.createElement("span", {
-        className: "rounded-lg bg-[#fff0d9] px-2 py-0.5 font-bold text-[14px]"
-      }, pending.length, " sipari\u015F bekliyor") : null
-    }, "Gelen Sipari\u015F & Mal"), arrived.length === 0 && inLogs.length === 0 ? React.createElement(Empty, null, "Bu g\xFCn d\xFCkkana mal giri\u015Fi olmad\u0131.") : React.createElement("ul", {
-      className: "divide-y divide-sep"
-    }, arrived.map(o => React.createElement("li", {
-      key: o.id,
-      className: "py-2"
-    }, React.createElement("p", {
-      className: "font-bold"
-    }, "Sipari\u015F S-", pad(o.no).padStart(3, '0'), " geldi ", React.createElement("span", {
-      className: "font-normal text-label2"
-    }, "\xB7 ", fTime(o.arrivedAt), " \xB7 teslim alan ", who(db, o.arrivedBy))), React.createElement("ul", {
-      className: "text-[15px]"
-    }, o.items.map((i, k) => {
-      const m = matOf(db, i.mid);
-      return m && React.createElement("li", {
-        key: k,
-        className: "flex justify-between gap-3"
-      }, React.createElement("span", null, m.name), React.createElement("span", {
-        className: "tnum nw text-igreenT font-semibold"
-      }, "+", qtyTxt(m, i.qty)));
-    })))), inLogs.filter(l => !/^Sipariş S-/.test(l.note || '')).map(l => {
-      const m = matOf(db, l.mid);
-      return m && React.createElement("li", {
-        key: l.id,
-        className: "py-2 flex justify-between gap-3"
-      }, React.createElement("span", null, React.createElement("b", null, m.name), React.createElement("span", {
-        className: "block text-[14px] text-label2"
-      }, fTime(l.date), " \xB7 ", who(db, l.by), " \xB7 ", l.note)), React.createElement("span", {
-        className: "tnum nw text-igreenT font-semibold"
-      }, "+", qtyTxt(m, l.qty)));
-    }))), React.createElement(Card, null, React.createElement(H2, {
+          key: l.id
+        }, l.type === 'fire' ? 'Fire: ' : '', m.name, " \xB7 ", qtyTxt(m, l.qty));
+      })), !js.length && !us.length && React.createElement("p", {
+        className: "pl-12 text-label2 text-[14px]"
+      }, "Kay\u0131t yok"));
+    }))), React.createElement(Fold, {
       icon: "Wallet",
-      tone: "bg-igreen"
-    }, "\xD6demeler & Yaz\u0131lan \u0130\u015Fler"), txs.length === 0 ? React.createElement(Empty, null, "Bu g\xFCn cari hareket yok.") : React.createElement("ul", {
+      tone: "bg-igreen",
+      title: "\xD6demeler ve yaz\u0131lan i\u015Fler",
+      right: txs.length || '—'
+    }, txs.length === 0 ? React.createElement(Empty, null, "Kay\u0131t yok.") : React.createElement("ul", {
       className: "divide-y divide-sep"
     }, txs.map(t => {
       const c = db.customers.find(x => x.id === t.cid);
       return React.createElement("li", {
         key: t.id,
-        className: "py-2.5 grid grid-cols-[1fr_auto] gap-x-3"
-      }, React.createElement("span", null, React.createElement("b", null, c ? c.name : 'Silinmiş müşteri'), React.createElement("span", {
-        className: "block text-[14px] text-label2"
-      }, fTime(t.date), " \xB7 ", who(db, t.by), " \xB7 ", t.desc)), React.createElement("b", {
-        className: 'tnum nw text-[17px] ' + (t.type === 'odeme' ? 'text-igreenT' : 'text-ired')
-      }, t.type === 'odeme' ? 'Ödeme ' : 'Borç ', tl(t.amount)));
-    })), React.createElement("button", {
-      type: "button",
-      className: "btn w-full mt-3 bg-fill border border-sep",
-      onClick: () => go('borc')
-    }, React.createElement(Ic, {
-      n: "BookOpen"
-    }), "Bor\xE7 Defterini A\xE7")), React.createElement(Card, null, React.createElement(H2, {
-      icon: "ClipboardList"
-    }, "\u0130\u015F Durumu"), React.createElement("div", {
-      className: "grid grid-cols-3 gap-2 text-center"
-    }, React.createElement("div", {
-      className: "rounded-xl bg-fill p-2"
-    }, React.createElement("p", {
-      className: "font-bold tracking-tight text-[28px]"
-    }, open.length), React.createElement("p", {
-      className: "text-[14px] font-semibold"
-    }, "A\xE7\u0131k i\u015F")), React.createElement("div", {
-      className: 'rounded-xl p-2 ' + (late.length ? 'bg-[#ffe5e3] text-ired' : 'bg-fill')
-    }, React.createElement("p", {
-      className: "font-bold tracking-tight text-[28px]"
-    }, late.length), React.createElement("p", {
-      className: "text-[14px] font-semibold"
-    }, "Geciken")), React.createElement("div", {
-      className: "rounded-xl bg-fill p-2"
-    }, React.createElement("p", {
-      className: "font-bold tracking-tight text-[28px]"
-    }, newJobs.length), React.createElement("p", {
-      className: "text-[14px] font-semibold"
-    }, "Yeni gelen"))), newJobs.length > 0 && React.createElement("ul", {
-      className: "mt-3 space-y-1 text-[15px]"
+        className: "py-2 flex justify-between gap-3"
+      }, React.createElement("span", null, React.createElement("span", {
+        className: "block font-medium"
+      }, c ? c.name : 'Silinmiş müşteri'), React.createElement("span", {
+        className: "block text-[13px] text-label2"
+      }, fTime(t.date), " \xB7 ", who(db, t.by))), React.createElement("b", {
+        className: 'tnum nw ' + (t.type === 'odeme' ? 'text-igreenT' : 'text-ired')
+      }, t.type === 'odeme' ? '+' : '', tl(t.amount)));
+    }))), React.createElement(Fold, {
+      icon: "PackageCheck",
+      tone: "bg-[#ff9500]",
+      title: "Gelen mal",
+      right: inLogs.length || '—'
+    }, inLogs.length === 0 ? React.createElement(Empty, null, "Mal giri\u015Fi olmad\u0131.") : React.createElement("ul", {
+      className: "divide-y divide-sep"
+    }, inLogs.map(l => {
+      const m = matOf(db, l.mid);
+      return m && React.createElement("li", {
+        key: l.id,
+        className: "py-2 flex justify-between gap-3"
+      }, React.createElement("span", null, React.createElement("span", {
+        className: "block font-medium"
+      }, m.name), React.createElement("span", {
+        className: "block text-[13px] text-label2"
+      }, fTime(l.date), " \xB7 ", who(db, l.by), " \xB7 ", l.note)), React.createElement("span", {
+        className: "tnum nw text-igreenT font-semibold"
+      }, "+", qtyTxt(m, l.qty)));
+    }))), React.createElement(Fold, {
+      icon: "PackageX",
+      tone: "bg-iorange",
+      title: "\xDCr\xFCn a\xE7\u0131\u011F\u0131",
+      right: crit.length ? tl(gapCost) : '—'
+    }, crit.length === 0 ? React.createElement(Empty, null, "Azalan \xFCr\xFCn yok.") : React.createElement(React.Fragment, null, React.createElement("ul", {
+      className: "divide-y divide-sep"
+    }, crit.map(m => {
+      const o = pendQ(m.id);
+      return React.createElement("li", {
+        key: m.id,
+        className: "py-2 flex justify-between gap-3"
+      }, React.createElement("span", null, React.createElement("span", {
+        className: "block font-medium"
+      }, m.name), React.createElement("span", {
+        className: "block text-[13px] text-label2"
+      }, "Kalan ", qtyTxt(m, m.stock))), React.createElement("span", {
+        className: 'text-[14px] font-semibold nw ' + (o ? 'text-igreenT' : 'text-ired')
+      }, o ? 'Siparişte' : 'Sipariş yok'));
+    })), React.createElement("p", {
+      className: "text-[13px] text-label2 mt-2"
+    }, "Tutar, sipari\u015Fte olmayan eksi\u011Fi raf kapasitesine tamamlaman\u0131n tahmini maliyetidir."))), React.createElement(Fold, {
+      icon: "Inbox",
+      tone: "bg-tint",
+      title: "Yeni gelen i\u015Fler",
+      right: newJobs.length || '—'
+    }, newJobs.length === 0 ? React.createElement(Empty, null, "Yeni i\u015F gelmedi.") : React.createElement("ul", {
+      className: "divide-y divide-sep"
     }, newJobs.map(j => React.createElement("li", {
-      key: j.id
+      key: j.id,
+      className: "py-2"
     }, React.createElement("span", {
-      className: "tnum font-semibold"
-    }, fTime(j.createdAt)), " \xB7 ", React.createElement("b", null, j.customer || 'İsimsiz'), " \u2014 ", j.note, " ", React.createElement("span", {
-      className: "text-label2"
-    }, "(", who(db, j.createdBy), " ald\u0131)")))), React.createElement("button", {
-      type: "button",
-      className: "btn w-full mt-3 bg-tint text-white",
-      onClick: () => go('isler')
-    }, React.createElement(Ic, {
-      n: "ClipboardList"
-    }), "T\xFCm \u0130\u015Fleri G\xF6r")));
+      className: "block font-medium"
+    }, j.customer || 'İsimsiz'), React.createElement("span", {
+      className: "block text-[14px] text-label2"
+    }, fTime(j.createdAt), " \xB7 ", j.note, " \xB7 ", who(db, j.createdBy), " ald\u0131")))))));
   }
   function Jobs({
     db,
@@ -1326,6 +1372,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
   }) {
     const today = dKey(new Date());
     const [filter, setFilter] = useState(role === 'usta' ? 'mine' : 'all');
+    const [adding, setAdding] = useState(false);
     const visible = j => filter === 'all' ? true : filter === 'mine' ? j.assignedTo === actor || !j.assignedTo : filter === 'none' ? !j.assignedTo : j.assignedTo === filter;
     const open = db.jobs.filter(j => !j.done && visible(j)).sort((a, b) => new Date(a.due) - new Date(b.due));
     const late = open.filter(j => dKey(j.due) < today),
@@ -1333,20 +1380,31 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       next = open.filter(j => dKey(j.due) > today);
     const done = db.jobs.filter(j => j.done && visible(j)).sort((a, b) => new Date(b.doneAt || 0) - new Date(a.doneAt || 0));
     const doneToday = done.filter(j => dKey(j.doneAt) === today);
-    const toggle = id => set(d => ({
-      ...d,
-      jobs: d.jobs.map(j => j.id === id ? j.done ? {
-        ...j,
-        done: false,
-        doneAt: null,
-        doneBy: null
-      } : {
-        ...j,
-        done: true,
-        doneAt: new Date().toISOString(),
-        doneBy: actor
-      } : j)
-    }));
+    const toggle = id => {
+      const j0 = db.jobs.find(j => j.id === id);
+      set(d => ({
+        ...d,
+        jobs: d.jobs.map(j => j.id === id ? j.done ? {
+          ...j,
+          done: false,
+          doneAt: null,
+          doneBy: null
+        } : {
+          ...j,
+          done: true,
+          doneAt: new Date().toISOString(),
+          doneBy: actor
+        } : j)
+      }));
+      if (j0 && !j0.done) toast('İş bitti', {
+        label: 'Malzeme hesapla',
+        fn: () => go('hesap', {
+          jobId: j0.id,
+          name: j0.customer,
+          note: j0.note
+        })
+      });
+    };
     const del = id => set(d => ({
       ...d,
       jobs: d.jobs.filter(j => j.id !== id)
@@ -1434,19 +1492,40 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     }, children);
     return React.createElement("div", {
       className: "space-y-4"
-    }, React.createElement(Title, {
-      sub: `${tod.length} iş bugün teslim · ${late.length} gecikmede · ${doneToday.length} bugün bitti`
-    }, role === 'usta' ? 'İşlerim' : 'İşler'), React.createElement(QuickJob, {
+    }, React.createElement("div", {
+      className: "flex items-end justify-between gap-3 pt-2"
+    }, React.createElement("div", null, React.createElement("h1", {
+      className: "font-bold tracking-tight text-[34px] leading-[1.05]"
+    }, role === 'usta' ? 'İşlerim' : 'İşler'), React.createElement("p", {
+      className: "text-label2 text-[15px]"
+    }, tod.length, " bug\xFCn", late.length ? ` · ${late.length} gecikmiş` : '')), !adding && React.createElement("button", {
+      type: "button",
+      className: "btn bg-tint text-white !min-h-[44px] !px-4",
+      onClick: () => setAdding(true)
+    }, React.createElement(Ic, {
+      n: "Plus"
+    }), "Yeni \u0130\u015F")), adding && React.createElement(QuickJob, {
       db: db,
       set: set,
       toast: toast,
       actor: actor,
-      role: role
-    }), React.createElement(Seg, {
+      role: role,
+      onClose: () => setAdding(false)
+    }), role === 'usta' ? React.createElement(Seg, {
       items: filters,
       value: filter,
       onChange: setFilter
-    }), late.length > 0 && React.createElement("div", {
+    }) : db.users.length > 0 && React.createElement("label", {
+      className: "flex items-center gap-2 text-[15px] text-label2"
+    }, "G\xF6ster:", React.createElement("select", {
+      "aria-label": "Kimin i\u015Fleri",
+      className: "field !w-auto !bg-white font-semibold text-label",
+      value: filter,
+      onChange: e => setFilter(e.target.value)
+    }, filters.map(([k, l]) => React.createElement("option", {
+      key: k,
+      value: k
+    }, k === 'all' ? 'Herkesin işleri' : l)))), late.length > 0 && React.createElement("div", {
       className: "space-y-2"
     }, React.createElement(Sec, {
       tone: "text-ired"
@@ -1481,24 +1560,23 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       key: j.id,
       j: j,
       first: i === 0
-    }, cp))))))), doneToday.length > 0 && React.createElement("div", {
-      className: "space-y-2"
-    }, React.createElement(Sec, {
-      tone: "text-igreenT"
-    }, "Bug\xFCn Bitenler \xB7 ", doneToday.length), React.createElement(Card, null, React.createElement("div", {
+    }, cp))))))), doneToday.length > 0 && React.createElement(Fold, {
+      icon: "CheckCircle2",
+      tone: "bg-igreen",
+      title: "Bug\xFCn bitenler",
+      right: doneToday.length
+    }, React.createElement("div", {
       className: "space-y-3"
     }, doneToday.map(j => React.createElement(DoneRow, {
       key: j.id,
       j: j
-    }))))), done.length > doneToday.length && React.createElement("details", {
-      className: "card"
-    }, React.createElement("summary", {
-      className: "p-4 font-semibold text-[17px] flex items-center justify-between"
-    }, "\xD6nceki Tamamlananlar (", done.length - doneToday.length, ")", React.createElement(Ic, {
-      n: "ChevronDown",
-      className: "text-label2"
-    })), React.createElement("div", {
-      className: "px-4 pb-4 space-y-3"
+    })))), done.length > doneToday.length && React.createElement(Fold, {
+      icon: "History",
+      tone: "bg-[#8e8e93]",
+      title: "\xD6nceki tamamlananlar",
+      right: done.length - doneToday.length
+    }, React.createElement("div", {
+      className: "space-y-3"
     }, done.filter(j => dKey(j.doneAt) !== today).slice(0, 40).map(j => React.createElement(DoneRow, {
       key: j.id,
       j: j
@@ -1564,7 +1642,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "mt-2 flex flex-wrap items-center gap-2"
     }, role === 'isveren' ? React.createElement("select", {
       "aria-label": "Ustaya ata",
-      className: "field !min-h-[34px] !py-1 !text-[14px] !w-auto font-semibold",
+      className: 'rounded-full pl-3 pr-2 py-1 text-[13px] font-semibold ' + (j.assignedTo ? 'bg-fill text-label' : 'bg-[#fff1dc] text-iorangeT'),
       value: j.assignedTo || '',
       onChange: e => onAssign(j.id, e.target.value)
     }, React.createElement("option", {
@@ -1593,7 +1671,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     set,
     toast,
     actor,
-    role
+    role,
+    onClose
   }) {
     const blank = () => ({
       customer: '',
@@ -1605,8 +1684,11 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       quick: 'bugun',
       assignedTo: role === 'usta' ? actor : ''
     });
-    const [open, setOpen] = useState(false);
     const [f, setF] = useState(blank);
+    const open = true;
+    const setOpen = v => {
+      if (!v) onClose();
+    };
     const u = (k, v) => setF(s => ({
       ...s,
       [k]: v
@@ -1644,17 +1726,20 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         }]
       }));
       setF(blank());
-      setOpen(false);
+      onClose();
       toast('İş eklendi');
     };
     return React.createElement(Card, null, React.createElement("form", {
       onSubmit: submit,
       className: "space-y-3"
-    }, React.createElement(Field, {
-      label: "Yeni i\u015F / telefon sipari\u015Fi"
+    }, React.createElement(H2, {
+      icon: "Plus"
+    }, "Yeni i\u015F"), React.createElement(Field, {
+      label: "Yap\u0131lacak i\u015F"
     }, React.createElement("textarea", {
       id: "job-note",
-      rows: open ? 3 : 1,
+      rows: 3,
+      autoFocus: true,
       className: "field",
       placeholder: "\xD6rn: Ahmet Bey \u2013 yerinde \xF6l\xE7\xFC al\u0131nacak, montaj dahil",
       value: f.note,
@@ -2745,7 +2830,9 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     set,
     toast,
     actor,
-    role
+    role,
+    intent,
+    clearIntent
   }) {
     const now = new Date();
     const [cat, setCat] = useState('all');
@@ -2902,48 +2989,179 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       fire: ['Fire', 'text-iorangeT'],
       manuel: ['Manuel çıkış', 'text-ired']
     };
+    const [tab, setTab] = useState(intent && intent.tab ? intent.tab : 'stok');
+    const [openId, setOpenId] = useState(null);
+    useEffect(() => {
+      if (intent && intent.tab) {
+        setTab(intent.tab);
+        clearIntent && clearIntent();
+      }
+    }, [intent]);
+    const goOrder = () => {
+      setTab('siparis');
+      if (!draft) startDraft();
+    };
+    const tabs = [['stok', 'Stok'], ['siparis', 'Siparişler' + (pending.length ? ` (${pending.length})` : '')], ...(role === 'isveren' ? [['hareket', 'Hareketler']] : [])];
+    const stockCats = db.categories.filter(c => db.materials.some(m => m.catId === c.id && tracks(m)));
     return React.createElement("div", {
       className: "space-y-4"
-    }, React.createElement(Title, {
-      sub: `${crit.length} ürün azaldı · ${pending.length} sipariş yolda`
-    }, "Stok & Sipari\u015F"), crit.length > 0 ? React.createElement("section", {
-      className: "rounded-2xl bg-[#fff3e0] p-4"
-    }, React.createElement(H2, {
-      icon: "AlertTriangle",
-      tone: "bg-iorange"
-    }, "Al\u0131nmas\u0131 Gerekenler"), React.createElement("ul", {
-      className: "space-y-2"
-    }, crit.map(m => {
-      const ord = pending.some(o => o.items.some(i => i.mid === m.id));
-      return React.createElement("li", {
-        key: m.id,
-        className: "flex items-center justify-between gap-3"
-      }, React.createElement("span", {
-        className: "font-semibold"
-      }, m.name, React.createElement("span", {
-        className: "block text-sm font-normal text-iorangeT"
-      }, "Kalan ", qtyTxt(m, m.stock), " \xB7 e\u015Fik ", num(m.critical), " ", unitOf(m))), ord ? React.createElement("span", {
-        className: "rounded-full bg-[#e3f6e8] text-igreenT px-2 py-0.5 text-[14px] font-bold nw"
-      }, "Sipari\u015Fte") : React.createElement("span", {
-        className: "rounded-full bg-[#ffe5e3] text-ired px-2 py-0.5 text-[14px] font-bold nw"
-      }, "Sipari\u015F yok"));
-    })), !draft && React.createElement("button", {
+    }, React.createElement(Title, null, "Stok"), React.createElement(Seg, {
+      items: tabs,
+      value: tab,
+      onChange: t => {
+        setTab(t);
+        setOpenId(null);
+        setAct(null);
+      }
+    }), tab === 'stok' && React.createElement(React.Fragment, null, crit.length > 0 && React.createElement("button", {
       type: "button",
-      className: "btn w-full mt-3 bg-iorange text-white",
+      onClick: goOrder,
+      className: "w-full card p-3.5 flex items-center gap-3 text-left active:bg-fill"
+    }, React.createElement("span", {
+      className: "w-9 h-9 rounded-[10px] bg-iorange text-white grid place-items-center flex-none"
+    }, React.createElement(Ic, {
+      n: "PackageX",
+      s: 20
+    })), React.createElement("span", {
+      className: "flex-1"
+    }, React.createElement("span", {
+      className: "block font-semibold text-[17px]"
+    }, crit.length, " \xFCr\xFCn azald\u0131"), React.createElement("span", {
+      className: "block text-[14px] text-label2"
+    }, "Sipari\u015F listesini haz\u0131rla")), React.createElement(Ic, {
+      n: "ChevronRight",
+      s: 18,
+      className: "text-[#c7c7cc]"
+    })), stockCats.length > 1 && React.createElement(Seg, {
+      items: [['all', 'Tümü'], ...stockCats.map(c => [c.id, c.name])],
+      value: cat,
+      onChange: setCat
+    }), list.length === 0 ? React.createElement(Card, null, React.createElement(Empty, null, "Sto\u011Fu takip edilen \xFCr\xFCn yok. \xDCr\xFCnleri Ayarlar'dan ekleyebilirsin.")) : React.createElement("div", {
+      className: "card overflow-hidden"
+    }, list.map((m, i) => {
+      const pct = Math.min(100, m.stock / m.max * 100);
+      const low = m.stock <= m.critical;
+      const isOpen = openId === m.id;
+      return React.createElement("div", {
+        key: m.id,
+        className: i ? 'border-t border-sep' : ''
+      }, React.createElement("button", {
+        type: "button",
+        className: "w-full text-left px-4 py-3 active:bg-fill",
+        onClick: () => {
+          setOpenId(isOpen ? null : m.id);
+          setAct(null);
+          setF({
+            qty: '',
+            note: '',
+            kind: 'fire'
+          });
+        },
+        "aria-expanded": isOpen
+      }, React.createElement("div", {
+        className: "flex items-baseline justify-between gap-3"
+      }, React.createElement("span", {
+        className: "font-medium text-[16px] leading-tight"
+      }, m.name, low && React.createElement("span", {
+        className: "ml-2 text-[12px] font-bold text-iorangeT nw"
+      }, "AZALDI")), React.createElement("span", {
+        className: 'tnum nw font-semibold text-[17px] ' + (low ? 'text-iorangeT' : '')
+      }, num(m.stock), " ", React.createElement("span", {
+        className: "text-label2 font-normal text-[14px]"
+      }, unitOf(m)))), React.createElement("div", {
+        className: "mt-2 h-1.5 rounded-full bg-fill overflow-hidden"
+      }, React.createElement("div", {
+        className: 'h-full rounded-full ' + (low ? 'bg-iorange' : 'bg-tint'),
+        style: {
+          width: pct + '%'
+        }
+      }))), isOpen && React.createElement("div", {
+        className: "px-4 pb-4 space-y-2 bg-[#fafafa]"
+      }, React.createElement("p", {
+        className: "text-[13px] text-label2 pt-2"
+      }, m.barLen ? `≈ ${num(m.stock / m.barLen, 1)} boy · ` : '', "Kritik e\u015Fik ", num(m.critical), " \xB7 Kapasite ", num(m.max), " ", unitOf(m)), !act ? React.createElement("div", {
+        className: "grid grid-cols-2 gap-2"
+      }, React.createElement("button", {
+        type: "button",
+        className: "btn bg-igreen text-white",
+        onClick: () => setAct({
+          id: m.id,
+          t: 'in'
+        })
+      }, React.createElement(Ic, {
+        n: "Plus"
+      }), "Mal Geldi"), React.createElement("button", {
+        type: "button",
+        className: "btn bg-fill text-ired",
+        onClick: () => setAct({
+          id: m.id,
+          t: 'out'
+        })
+      }, React.createElement(Ic, {
+        n: "Minus"
+      }), "Fire / \xC7\u0131k\u0131\u015F")) : React.createElement("div", {
+        className: "space-y-2"
+      }, act.t === 'out' && React.createElement(Seg, {
+        items: [['fire', 'Fire'], ['manuel', 'Manuel çıkış']],
+        value: f.kind,
+        onChange: k => setF(s => ({
+          ...s,
+          kind: k
+        }))
+      }), React.createElement("div", {
+        className: "grid grid-cols-[8rem_1fr] gap-2"
+      }, React.createElement(Field, {
+        label: `Miktar (${unitOf(m)})`
+      }, React.createElement("input", {
+        id: 'sq-' + m.id,
+        className: "field tnum !bg-white",
+        inputMode: "decimal",
+        value: f.qty,
+        onChange: e => setF(s => ({
+          ...s,
+          qty: e.target.value
+        })),
+        autoFocus: true
+      })), React.createElement(Field, {
+        label: "Not (iste\u011Fe ba\u011Fl\u0131)"
+      }, React.createElement("input", {
+        id: 'sn-' + m.id,
+        className: "field !bg-white",
+        value: f.note,
+        onChange: e => setF(s => ({
+          ...s,
+          note: e.target.value
+        }))
+      }))), m.barLen && React.createElement("div", {
+        className: "flex gap-2 flex-wrap"
+      }, [1, 5, 10].map(b => React.createElement("button", {
+        key: b,
+        type: "button",
+        className: "chip",
+        onClick: () => setF(s => ({
+          ...s,
+          qty: String(b * m.barLen)
+        }))
+      }, b, " boy"))), React.createElement("div", {
+        className: "flex gap-2"
+      }, React.createElement("button", {
+        type: "button",
+        className: 'btn flex-1 text-white ' + (act.t === 'in' ? 'bg-igreen' : 'bg-ired'),
+        onClick: () => doAct(m)
+      }, React.createElement(Ic, {
+        n: "Check"
+      }), "Kaydet"), React.createElement("button", {
+        type: "button",
+        className: "btn bg-fill",
+        onClick: () => setAct(null)
+      }, "Vazge\xE7")))));
+    }))), tab === 'siparis' && React.createElement(React.Fragment, null, !draft && React.createElement("button", {
+      type: "button",
+      className: "btn w-full bg-tint text-white",
       onClick: startDraft
     }, React.createElement(Ic, {
       n: "ShoppingCart"
-    }), "Toptanc\u0131 Sipari\u015Fi Haz\u0131rla")) : React.createElement(Card, null, React.createElement("p", {
-      className: "font-semibold text-igreenT flex items-center gap-2"
-    }, React.createElement(Ic, {
-      n: "CheckCircle2"
-    }), "Kritik seviyede \xFCr\xFCn yok."), !draft && React.createElement("button", {
-      type: "button",
-      className: "btn w-full mt-3 bg-fill border border-sep",
-      onClick: () => setDraft([])
-    }, React.createElement(Ic, {
-      n: "ShoppingCart"
-    }), "Yeni Sipari\u015F Haz\u0131rla")), draft && React.createElement(Card, {
+    }), "Yeni Sipari\u015F Haz\u0131rla"), draft && React.createElement(Card, {
       className: "space-y-3"
     }, React.createElement(H2, {
       icon: "ShoppingCart",
@@ -2951,37 +3169,37 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       right: React.createElement("button", {
         type: "button",
         "aria-label": "Kapat",
-        className: "w-10 h-10 grid place-items-center",
+        className: "w-10 h-10 grid place-items-center text-label2",
         onClick: () => setDraft(null)
       }, React.createElement(Ic, {
         n: "X"
       }))
-    }, "Sipari\u015F Listesi"), draft.length === 0 && React.createElement(Empty, null, "Listeye \xFCr\xFCn ekle."), draft.map((i, k) => {
+    }, "Sipari\u015F Listesi"), draft.length === 0 && React.createElement(Empty, null, "Azalan \xFCr\xFCn yok; listeye \xFCr\xFCn ekle."), draft.map((i, k) => {
       const m = matOf(db, i.mid);
       return m && React.createElement("div", {
         key: i.mid,
-        className: "flex items-end gap-2"
+        className: "flex items-center gap-2"
       }, React.createElement("span", {
-        className: "flex-1 font-semibold pb-3"
-      }, m.name), React.createElement(Field, {
-        label: m.barLen ? 'Boy (' + num(m.barLen) + ' m)' : unitOf(m),
-        className: "w-28"
-      }, React.createElement("input", {
+        className: "flex-1 font-medium"
+      }, m.name), React.createElement("input", {
         "aria-label": m.name + ' miktar',
-        className: "field tnum",
+        className: "field tnum !w-24 text-right",
         inputMode: "decimal",
         value: i.v,
         onChange: e => setDraft(dr => dr.map((x, j) => j === k ? {
           ...x,
           v: e.target.value
         } : x))
-      })), React.createElement("button", {
+      }), React.createElement("span", {
+        className: "w-12 text-label2 text-[14px]"
+      }, m.barLen ? 'boy' : unitOf(m)), React.createElement("button", {
         type: "button",
         "aria-label": "Listeden \xE7\u0131kar",
-        className: "w-12 h-12 grid place-items-center text-label2",
+        className: "w-9 h-9 grid place-items-center text-[#c7c7cc] hover:text-ired",
         onClick: () => setDraft(dr => dr.filter((_, j) => j !== k))
       }, React.createElement(Ic, {
-        n: "Trash2"
+        n: "MinusCircle",
+        s: 20
       })));
     }), React.createElement("div", {
       className: "flex gap-2"
@@ -2992,12 +3210,12 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onChange: e => setAddMid(e.target.value)
     }, React.createElement("option", {
       value: ""
-    }, "+ Ba\u015Fka \xFCr\xFCn ekle\u2026"), db.materials.filter(m => tracks(m) && !draft.some(i => i.mid === m.id)).map(m => React.createElement("option", {
+    }, "+ \xDCr\xFCn ekle\u2026"), db.materials.filter(m => tracks(m) && !draft.some(i => i.mid === m.id)).map(m => React.createElement("option", {
       key: m.id,
       value: m.id
     }, m.name))), React.createElement("button", {
       type: "button",
-      className: "btn bg-fill",
+      className: "btn bg-fill text-tint",
       disabled: !addMid,
       onClick: () => {
         const m = matOf(db, addMid);
@@ -3013,37 +3231,32 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onClick: saveDraft
     }, React.createElement(Ic, {
       n: "Check"
-    }), "Sipari\u015Fi Olu\u015Ftur")), React.createElement(Card, null, React.createElement(H2, {
-      icon: "Truck",
-      tone: "bg-[#ff9500]"
-    }, "Bekleyen Sipari\u015Fler"), pending.length === 0 ? React.createElement(Empty, null, "Yolda sipari\u015F yok.") : React.createElement("div", {
-      className: "space-y-3"
-    }, pending.map(o => React.createElement("div", {
+    }), "Sipari\u015Fi Olu\u015Ftur")), pending.length > 0 && React.createElement(SecHead, null, "Yolda"), pending.map(o => React.createElement(Card, {
       key: o.id,
-      className: "rounded-xl bg-[#fff8e1] p-3"
+      className: "space-y-2"
     }, React.createElement("div", {
-      className: "flex flex-wrap items-center justify-between gap-2"
+      className: "flex items-baseline justify-between gap-2"
     }, React.createElement("b", {
       className: "text-[18px]"
     }, sNo(o)), React.createElement("span", {
-      className: "text-[14px] text-label2"
-    }, fDT(o.createdAt), " \xB7 ", who(db, o.createdBy))), React.createElement("ul", {
-      className: "mt-1 text-[15px]"
+      className: "text-[13px] text-label2"
+    }, fDate(o.createdAt), " \xB7 ", who(db, o.createdBy))), React.createElement("ul", {
+      className: "text-[15px] divide-y divide-sep"
     }, o.items.map((i, k) => {
       const m = matOf(db, i.mid);
       return m && React.createElement("li", {
         key: k,
-        className: "flex justify-between gap-3"
+        className: "flex justify-between gap-3 py-1.5"
       }, React.createElement("span", null, m.name), React.createElement("span", {
         className: "tnum nw font-semibold"
       }, qtyTxt(m, i.qty)));
     })), React.createElement("div", {
-      className: "grid grid-cols-2 gap-2 mt-3"
+      className: "grid grid-cols-2 gap-2 pt-1"
     }, React.createElement("a", {
       href: waLink(db.settings.supplier, orderText(o)),
       target: "_blank",
       rel: "noopener",
-      className: "btn bg-igreen text-white"
+      className: "btn bg-fill text-igreenT"
     }, React.createElement(Ic, {
       n: "MessageCircle"
     }), "WhatsApp"), React.createElement("button", {
@@ -3052,243 +3265,94 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onClick: () => arrive(o)
     }, React.createElement(Ic, {
       n: "PackageCheck"
-    }), "Geldi, Sto\u011Fa \u0130\u015Fle")), role === 'isveren' && React.createElement("div", {
-      className: "mt-2 text-right"
+    }), "Geldi")), role === 'isveren' && React.createElement("div", {
+      className: "text-center"
     }, React.createElement(Confirm, {
-      className: "text-ired font-semibold underline",
+      className: "text-ired text-[15px] min-h-[36px]",
       label: "Sipari\u015Fi iptal et",
       ask: "\u0130ptal edilsin mi?",
       onYes: () => cancel(o)
-    }))))), React.createElement("p", {
-      className: "text-[14px] text-label2 mt-2"
-    }, "Toptanc\u0131: ", db.settings.supplier || 'numara girilmedi'), past.length > 0 && React.createElement("details", {
-      className: "mt-2"
-    }, React.createElement("summary", {
-      className: "font-bold text-tint py-2 flex items-center gap-1"
-    }, "Ge\xE7mi\u015F sipari\u015Fler (", past.length, ")", React.createElement(Ic, {
-      n: "ChevronDown",
-      s: 18
-    })), React.createElement("ul", {
+    })))), !pending.length && !draft && React.createElement("p", {
+      className: "text-center text-label2 text-[15px]"
+    }, "Yolda sipari\u015F yok."), past.length > 0 && React.createElement(Fold, {
+      icon: "History",
+      tone: "bg-[#8e8e93]",
+      title: "Ge\xE7mi\u015F sipari\u015Fler",
+      right: past.length
+    }, React.createElement("ul", {
       className: "divide-y divide-sep"
     }, past.slice(0, 20).map(o => React.createElement("li", {
       key: o.id,
       className: "py-2 text-[15px]"
     }, React.createElement("b", null, sNo(o)), " \xB7 ", o.status === 'geldi' ? React.createElement("span", {
-      className: "text-igreenT font-semibold"
-    }, "Geldi ", fDT(o.arrivedAt), " (", who(db, o.arrivedBy), ")") : React.createElement("span", {
-      className: "text-ired font-semibold"
-    }, "\u0130ptal edildi"), React.createElement("span", {
-      className: "block text-label2"
+      className: "text-igreenT"
+    }, "Geldi ", fDate(o.arrivedAt), " (", who(db, o.arrivedBy), ")") : React.createElement("span", {
+      className: "text-ired"
+    }, "\u0130ptal"), React.createElement("span", {
+      className: "block text-label2 text-[14px]"
     }, o.items.map(i => {
       const m = matOf(db, i.mid);
       return m ? `${m.name} ${qtyTxt(m, i.qty)}` : '';
-    }).join(' · '))))))), React.createElement("div", {
-      className: "space-y-3"
-    }, React.createElement("h3", {
-      className: "font-bold tracking-tight text-[20px] px-1"
-    }, "D\xFCkkan Sto\u011Fu"), React.createElement(Seg, {
-      items: [['all', 'Tümü'], ...db.categories.filter(c => db.materials.some(m => m.catId === c.id && tracks(m))).map(c => [c.id, c.name])],
-      value: cat,
-      onChange: setCat
-    }), list.map(m => {
-      const pct = Math.min(100, m.stock / m.max * 100);
-      const low = m.stock <= m.critical;
-      return React.createElement(Card, {
-        key: m.id,
-        className: low ? 'ring-2 ring-iorange/70' : ''
-      }, React.createElement("div", {
-        className: "flex items-start justify-between gap-3"
-      }, React.createElement("p", {
-        className: "font-bold text-[17px] leading-tight"
-      }, m.name, React.createElement("span", {
-        className: "block text-[14px] font-normal text-label2"
-      }, tl(m.price), "/", unitOf(m))), React.createElement("p", {
-        className: "text-right tnum nw"
-      }, React.createElement("b", {
-        className: 'text-[21px] ' + (low ? 'text-iorangeT' : '')
-      }, num(m.stock), " ", unitOf(m)), m.barLen && React.createElement("span", {
-        className: "block text-sm text-label2"
-      }, "\u2248 ", num(m.stock / m.barLen, 1), " boy"))), React.createElement("div", {
-        className: "mt-2 h-3 rounded-full bg-fill relative overflow-hidden",
-        role: "img",
-        "aria-label": `Doluluk yüzde ${Math.round(pct)}`
-      }, React.createElement("div", {
-        className: 'h-full rounded-full ' + (low ? 'bg-orange-600' : 'bg-tint'),
-        style: {
-          width: pct + '%'
-        }
-      }), React.createElement("div", {
-        className: "absolute top-0 bottom-0 w-0.5 bg-red-700",
-        style: {
-          left: Math.min(100, m.critical / m.max * 100) + '%'
-        }
-      })), React.createElement("p", {
-        className: "text-sm text-label2 mt-1"
-      }, "Kritik e\u015Fik ", num(m.critical), " ", unitOf(m), " \xB7 Raf kapasitesi ", num(m.max), " ", unitOf(m)), act?.id === m.id ? React.createElement("div", {
-        className: "mt-3 space-y-2"
-      }, act.t === 'out' && React.createElement(Seg, {
-        items: [['fire', 'Fire'], ['manuel', 'Manuel çıkış']],
-        value: f.kind,
-        onChange: k => setF(s => ({
-          ...s,
-          kind: k
-        }))
-      }), React.createElement("div", {
-        className: "grid grid-cols-[8rem_1fr] gap-2"
-      }, React.createElement(Field, {
-        label: `Miktar (${unitOf(m)})`
-      }, React.createElement("input", {
-        id: 'sq-' + m.id,
-        className: "field tnum",
-        inputMode: "decimal",
-        value: f.qty,
-        onChange: e => setF(s => ({
-          ...s,
-          qty: e.target.value
-        })),
-        autoFocus: true
-      })), React.createElement(Field, {
-        label: "Not"
-      }, React.createElement("input", {
-        id: 'sn-' + m.id,
-        className: "field",
-        value: f.note,
-        onChange: e => setF(s => ({
-          ...s,
-          note: e.target.value
-        })),
-        placeholder: act.t === 'in' ? 'Toptancı / irsaliye no' : 'Neden?'
-      }))), m.barLen && React.createElement("div", {
-        className: "flex gap-2 flex-wrap"
-      }, [1, 5, 10].map(b => React.createElement("button", {
-        key: b,
-        type: "button",
-        className: "chip",
-        onClick: () => setF(s => ({
-          ...s,
-          qty: String(b * m.barLen)
-        }))
-      }, b, " boy = ", num(b * m.barLen), " m"))), React.createElement("div", {
-        className: "flex gap-2"
-      }, React.createElement("button", {
-        type: "button",
-        className: 'btn flex-1 text-white ' + (act.t === 'in' ? 'bg-green-700' : 'bg-red-700'),
-        onClick: () => doAct(m)
-      }, React.createElement(Ic, {
-        n: "Check"
-      }), "Kaydet"), React.createElement("button", {
-        type: "button",
-        className: "btn bg-fill",
-        onClick: () => setAct(null)
-      }, "\u0130ptal"))) : React.createElement("div", {
-        className: "grid grid-cols-2 gap-2 mt-3"
-      }, React.createElement("button", {
-        type: "button",
-        className: "btn bg-igreen text-white",
-        onClick: () => {
-          setAct({
-            id: m.id,
-            t: 'in'
-          });
-          setF({
-            qty: '',
-            note: '',
-            kind: 'fire'
-          });
-        }
-      }, React.createElement(Ic, {
-        n: "PackagePlus"
-      }), "Mal Al\u0131nd\u0131"), React.createElement("button", {
-        type: "button",
-        className: "btn bg-fill text-ired",
-        onClick: () => {
-          setAct({
-            id: m.id,
-            t: 'out'
-          });
-          setF({
-            qty: '',
-            note: '',
-            kind: 'fire'
-          });
-        }
-      }, React.createElement(Ic, {
-        n: "PackageMinus"
-      }), "Fire / \xC7\u0131k\u0131\u015F")));
-    })), role === 'isveren' && React.createElement("details", {
-      className: "bg-white rounded-2xl"
-    }, React.createElement("summary", {
-      className: "p-4 font-bold tracking-tight text-[22px] flex items-center justify-between"
-    }, React.createElement("span", {
-      className: "flex items-center gap-2"
-    }, React.createElement(Ic, {
-      n: "CalendarRange"
-    }), "Ayl\u0131k Stok Hareketi"), React.createElement(Ic, {
-      n: "ChevronDown"
-    })), React.createElement("div", {
-      className: "px-4 pb-4"
-    }, React.createElement("div", {
-      className: "flex items-center justify-center gap-2 mb-3"
+    }).join(' · ')))))), React.createElement("p", {
+      className: "text-[13px] text-label2 text-center"
+    }, "Tedarik\xE7i: ", db.settings.supplier || 'numara girilmedi (Ayarlar)')), tab === 'hareket' && React.createElement(Card, null, React.createElement("div", {
+      className: "flex items-center justify-between gap-2 mb-3"
     }, React.createElement("button", {
       type: "button",
       "aria-label": "\xD6nceki ay",
-      className: "w-11 h-11 grid place-items-center rounded-lg bg-fill",
+      className: "w-11 h-11 grid place-items-center rounded-full text-tint hover:bg-fill",
       onClick: () => shift(-1)
     }, React.createElement(Ic, {
-      n: "ChevronLeft"
+      n: "ChevronLeft",
+      s: 22
     })), React.createElement("span", {
-      className: "font-bold w-32 text-center nw"
+      className: "font-semibold text-[17px] nw"
     }, AY[ym[1]], " ", ym[0]), React.createElement("button", {
       type: "button",
       "aria-label": "Sonraki ay",
-      className: "w-11 h-11 grid place-items-center rounded-lg bg-fill",
+      className: "w-11 h-11 grid place-items-center rounded-full text-tint hover:bg-fill",
       onClick: () => shift(1)
     }, React.createElement(Ic, {
-      n: "ChevronRight"
-    }))), Object.keys(sum).length === 0 ? React.createElement(Empty, null, "Bu ay stok hareketi yok.") : React.createElement("div", {
-      className: "overflow-x-auto"
-    }, React.createElement("table", {
-      className: "w-full text-[15px]"
-    }, React.createElement("thead", null, React.createElement("tr", {
-      className: "text-left text-label2 border-b border-sep"
-    }, React.createElement("th", {
-      className: "py-1.5 font-semibold"
-    }, "Malzeme"), React.createElement("th", {
-      className: "py-1.5 font-semibold text-right"
-    }, "Giren"), React.createElement("th", {
-      className: "py-1.5 font-semibold text-right pl-3"
-    }, "Eksilen"))), React.createElement("tbody", null, Object.entries(sum).map(([id, s]) => {
+      n: "ChevronRight",
+      s: 22
+    }))), Object.keys(sum).length === 0 ? React.createElement(Empty, null, "Bu ay stok hareketi yok.") : React.createElement("ul", {
+      className: "divide-y divide-sep"
+    }, Object.entries(sum).map(([id, s]) => {
       const m = matOf(db, id);
       if (!m) return null;
-      return React.createElement("tr", {
+      return React.createElement("li", {
         key: id,
-        className: "border-b border-sep"
-      }, React.createElement("td", {
-        className: "py-2 font-semibold"
-      }, m.name), React.createElement("td", {
-        className: "py-2 text-right tnum nw text-igreenT"
-      }, s.in ? '+' + num(s.in) + ' ' + unitOf(m) : '—'), React.createElement("td", {
-        className: "py-2 text-right tnum nw pl-3 text-ired"
-      }, s.out ? '−' + num(s.out) + ' ' + unitOf(m) : '—'));
-    })))), logs.length > 0 && React.createElement("ul", {
-      className: "divide-y divide-sep mt-3"
-    }, logs.slice(0, 60).map(l => {
+        className: "py-2 flex justify-between gap-3"
+      }, React.createElement("span", {
+        className: "font-medium"
+      }, m.name), React.createElement("span", {
+        className: "text-right tnum nw text-[15px]"
+      }, s.in ? React.createElement("span", {
+        className: "text-igreenT"
+      }, "+", num(s.in), " ") : null, s.out ? React.createElement("span", {
+        className: "text-ired"
+      }, "\u2212", num(s.out), " ") : null, React.createElement("span", {
+        className: "text-label2"
+      }, unitOf(m))));
+    })), logs.length > 0 && React.createElement("details", {
+      className: "mt-3"
+    }, React.createElement("summary", {
+      className: "text-tint font-semibold py-2"
+    }, "T\xFCm hareketler (", logs.length, ")"), React.createElement("ul", {
+      className: "divide-y divide-sep"
+    }, logs.slice(0, 80).map(l => {
       const m = matOf(db, l.mid);
       const t = TYPE[l.type] || TYPE.cikis;
       return React.createElement("li", {
         key: l.id,
-        className: "py-2 grid grid-cols-[1fr_auto] gap-x-3"
+        className: "py-2 flex justify-between gap-3"
       }, React.createElement("span", null, React.createElement("span", {
-        className: "text-sm text-label2 tnum"
-      }, fDT(l.date), " \xB7 ", who(db, l.by)), React.createElement("b", {
-        className: "block"
-      }, m ? m.name : 'Silinmiş malzeme'), React.createElement("span", {
-        className: "text-[15px] text-label2"
-      }, l.note)), React.createElement("span", {
-        className: 'text-right font-bold tnum nw ' + t[1]
-      }, l.type === 'giris' ? '+' : '−', num(l.qty), " ", m ? unitOf(m) : '', React.createElement("span", {
-        className: "block text-sm font-semibold"
-      }, t[0])));
+        className: "block font-medium"
+      }, m ? m.name : 'Silinmiş ürün'), React.createElement("span", {
+        className: "block text-[13px] text-label2"
+      }, fDT(l.date), " \xB7 ", who(db, l.by), " \xB7 ", l.note)), React.createElement("span", {
+        className: 'text-right font-semibold tnum nw ' + t[1]
+      }, l.type === 'giris' ? '+' : '−', num(l.qty), " ", m ? unitOf(m) : ''));
     })))));
   }
   function PriceBoard({
@@ -3804,6 +3868,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
     setAll,
     toast
   }) {
+    const [page, setPage] = useState(null);
     const [s, setS] = useState(db.settings);
     const [pin, setPin] = useState('');
     const [newU, setNewU] = useState('');
@@ -3887,14 +3952,41 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       setNewU('');
     };
     const lab = db.settings.workerLabel || 'Usta';
+    const tracked = db.materials.filter(tracks).length;
+    const MENU = [['isletme', 'Store', 'bg-[#8e8e93]', 'İşletme bilgileri', db.settings.shop], ['ekip', 'Users', 'bg-[#5856d6]', 'Ekip', `${db.users.length} kişi`], ['urunler', 'Package', 'bg-igreen', 'Ürünler ve hizmetler', `${db.materials.length} kalem`], ['fiyat', 'Tags', 'bg-[#ff2d55]', 'Fiyat listesi', null], ['sifre', 'Lock', 'bg-[#636366]', 'İşveren şifresi', null], ['yedek', 'HardDriveDownload', 'bg-tint', 'Yedek al / geri yükle', null], ['sifirla', 'RotateCcw', 'bg-ired', 'Sıfırla', null]];
+    const cur = MENU.find(x => x[0] === page);
+    if (!cur) return React.createElement("div", {
+      className: "space-y-4"
+    }, React.createElement(Title, null, "Ayarlar"), React.createElement(List, null, MENU.slice(0, 4).map((x, i) => React.createElement(ListRow, {
+      key: x[0],
+      icon: x[1],
+      tone: x[2],
+      title: x[3],
+      right: x[4],
+      onClick: () => setPage(x[0]),
+      last: i === 3
+    }))), React.createElement(List, null, MENU.slice(4).map((x, i) => React.createElement(ListRow, {
+      key: x[0],
+      icon: x[1],
+      tone: x[2],
+      title: x[3],
+      onClick: () => setPage(x[0]),
+      last: i === 2
+    }))), React.createElement("p", {
+      className: "text-center text-[13px] text-label2"
+    }, tracked, " \xFCr\xFCn\xFCn sto\u011Fu takip ediliyor \xB7 veriler bu cihazda saklan\u0131r"));
     return React.createElement("div", {
       className: "space-y-4"
-    }, React.createElement(Title, null, "Ayarlar"), React.createElement(Card, {
+    }, React.createElement("button", {
+      type: "button",
+      className: "flex items-center gap-0.5 text-tint text-[17px] min-h-[44px] -ml-2",
+      onClick: () => setPage(null)
+    }, React.createElement(Ic, {
+      n: "ChevronLeft",
+      s: 26
+    }), "Ayarlar"), React.createElement(Title, null, cur[3].charAt(0).toLocaleUpperCase('tr') + cur[3].slice(1)), page === 'isletme' && React.createElement(Card, {
       className: "space-y-3"
-    }, React.createElement(H2, {
-      icon: "Store",
-      tone: "bg-[#8e8e93]"
-    }, "\u0130\u015Fletme Bilgileri"), React.createElement(Field, {
+    }, React.createElement(Field, {
       label: "\u0130\u015Fletme ad\u0131 (ekstre ve sipari\u015Flerde g\xF6r\xFCn\xFCr)"
     }, React.createElement("input", {
       id: "set-shop",
@@ -3904,9 +3996,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         ...x,
         shop: e.target.value
       }))
-    })), React.createElement("div", {
-      className: "grid grid-cols-2 gap-3"
-    }, React.createElement(Field, {
+    })), React.createElement(Field, {
       label: "\u0130\u015Fletme telefonu"
     }, React.createElement("input", {
       id: "set-phone",
@@ -3918,7 +4008,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         phone: e.target.value
       }))
     })), React.createElement(Field, {
-      label: "Tedarik\xE7i WhatsApp"
+      label: "Tedarik\xE7i / toptanc\u0131 WhatsApp"
     }, React.createElement("input", {
       id: "set-sup",
       className: "field",
@@ -3928,7 +4018,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         ...x,
         supplier: e.target.value
       }))
-    }))), React.createElement("div", null, React.createElement("span", {
+    })), React.createElement("div", null, React.createElement("span", {
       className: "lbl"
     }, "\xC7al\u0131\u015Fanlara ne deniyor?"), React.createElement(Seg, {
       items: ['Usta', 'Çalışan', 'Personel', 'Teknisyen'].map(x => [x, x]),
@@ -3952,15 +4042,13 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
           }
         }));
         toast('Kaydedildi');
+        setPage(null);
       }
-    }, "Kaydet")), React.createElement(Card, {
+    }, "Kaydet")), page === 'ekip' && React.createElement(Card, {
       className: "space-y-3"
-    }, React.createElement(H2, {
-      icon: "Users",
-      tone: "bg-[#5856d6]"
-    }, "Ekip"), React.createElement("p", {
+    }, React.createElement("p", {
       className: "text-[15px] text-label2"
-    }, "Giri\u015Fte bu isimler g\xF6r\xFCn\xFCr. Her kay\u0131t (biten i\u015F, malzeme, sipari\u015F) yapan ki\u015Finin ad\u0131yla tutulur."), React.createElement("ul", {
+    }, "Giri\u015Fte bu isimler g\xF6r\xFCn\xFCr. Her kay\u0131t, yapan ki\u015Finin ad\u0131yla tutulur."), db.users.length > 0 && React.createElement("ul", {
       className: "divide-y divide-sep"
     }, db.users.map(x => React.createElement("li", {
       key: x.id,
@@ -4009,34 +4097,28 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "btn bg-tint text-white"
     }, React.createElement(Ic, {
       n: "UserPlus"
-    }), "Ekle"))), React.createElement(Catalog, {
+    }), "Ekle"))), page === 'urunler' && React.createElement(Catalog, {
       db: db,
       set: set,
       toast: toast
-    }), React.createElement(PriceBoard, {
+    }), page === 'fiyat' && (db.materials.length ? React.createElement(PriceBoard, {
       db: db,
       set: set,
       toast: toast
-    }), React.createElement(Card, {
+    }) : React.createElement(Card, null, React.createElement(Empty, null, "\xD6nce \xFCr\xFCn ekle."))), page === 'sifre' && React.createElement(Card, {
       className: "space-y-3"
-    }, React.createElement(H2, {
-      icon: "Lock",
-      tone: "bg-[#8e8e93]"
-    }, "\u0130\u015Fveren \u015Eifresi"), React.createElement("div", {
-      className: "flex gap-2 items-end"
     }, React.createElement(Field, {
-      label: "Yeni \u015Fifre (4 rakam)",
-      className: "flex-1"
+      label: "Yeni \u015Fifre (4 rakam)"
     }, React.createElement("input", {
       id: "set-pin",
-      className: "field tnum tracking-[.4em]",
+      className: "field tnum tracking-[.5em] text-[22px]",
       inputMode: "numeric",
       maxLength: 4,
       value: pin,
       onChange: e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))
     })), React.createElement("button", {
       type: "button",
-      className: "btn bg-tint text-white",
+      className: "btn bg-tint text-white w-full",
       disabled: pin.length !== 4,
       onClick: () => {
         set(d => ({
@@ -4048,31 +4130,27 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         }));
         setPin('');
         toast('Şifre değiştirildi');
+        setPage(null);
       }
-    }, "De\u011Fi\u015Ftir")), React.createElement("p", {
+    }, "\u015Eifreyi De\u011Fi\u015Ftir"), React.createElement("p", {
       className: "text-[13px] text-label2"
-    }, "\u015Eifre, \xE7al\u0131\u015Fanlar\u0131n i\u015Fveren ekranlar\u0131na yanl\u0131\u015Fl\u0131kla girmesini \xF6nler; veriler bu cihazda tutuldu\u011Fu i\xE7in ger\xE7ek bir g\xFCvenlik kilidi de\u011Fildir.")), React.createElement(Card, {
+    }, "\u015Eifre, \xE7al\u0131\u015Fanlar\u0131n i\u015Fveren ekranlar\u0131na yanl\u0131\u015Fl\u0131kla girmesini \xF6nler; veriler bu cihazda tutuldu\u011Fu i\xE7in ger\xE7ek bir g\xFCvenlik kilidi de\u011Fildir.")), page === 'yedek' && React.createElement(React.Fragment, null, React.createElement(Card, {
       className: "space-y-3"
-    }, React.createElement(H2, {
-      icon: "HardDriveDownload",
-      tone: "bg-[#5856d6]"
-    }, "Yedek"), React.createElement("p", {
+    }, React.createElement("p", {
       className: "text-[15px] text-label2"
-    }, "Veriler yaln\u0131zca bu cihazda saklan\u0131r. D\xFCzenli yedek al; ba\u015Fka cihaza ta\u015F\u0131mak i\xE7in de yede\u011Fi kullan."), React.createElement("div", {
-      className: "grid grid-cols-2 gap-2"
-    }, React.createElement("button", {
+    }, "Veriler yaln\u0131zca bu cihazda saklan\u0131r. D\xFCzenli yedek al; ba\u015Fka cihaza ta\u015F\u0131mak i\xE7in de yede\u011Fi kullan."), React.createElement("button", {
       type: "button",
-      className: "btn bg-tint text-white",
+      className: "btn w-full bg-tint text-white",
       onClick: dl
     }, React.createElement(Ic, {
       n: "Download"
-    }), "Dosya \u0130ndir"), React.createElement("button", {
+    }), "Yedek Dosyas\u0131 \u0130ndir"), React.createElement("button", {
       type: "button",
-      className: "btn bg-fill",
+      className: "btn w-full bg-fill",
       onClick: () => setShowJson(!showJson)
     }, React.createElement(Ic, {
       n: "FileJson"
-    }), "Yede\u011Fi G\xF6ster")), showJson && React.createElement(React.Fragment, null, React.createElement("textarea", {
+    }), showJson ? 'Yedek Metnini Gizle' : 'Yedek Metnini Göster'), showJson && React.createElement(React.Fragment, null, React.createElement("textarea", {
       id: "json-out",
       readOnly: true,
       rows: 6,
@@ -4085,8 +4163,8 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       onClick: copy
     }, React.createElement(Ic, {
       n: "Copy"
-    }), "Panoya Kopyala")), React.createElement("div", {
-      className: "pt-3 border-t border-sep space-y-2"
+    }), "Panoya Kopyala"))), React.createElement(Card, {
+      className: "space-y-2"
     }, React.createElement("p", {
       className: "font-semibold"
     }, "Yedekten geri y\xFCkle"), React.createElement("input", {
@@ -4121,17 +4199,17 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         setPending(null);
         setPaste('');
         toast('Yedek geri yüklendi');
+        setPage(null);
       }
     }, "Geri Y\xFCkle"), React.createElement("button", {
       type: "button",
       className: "btn bg-fill",
       onClick: () => setPending(null)
-    }, "Vazge\xE7"))))), React.createElement(Card, {
+    }, "Vazge\xE7"))))), page === 'sifirla' && React.createElement(Card, {
       className: "space-y-3"
-    }, React.createElement(H2, {
-      icon: "RotateCcw",
-      tone: "bg-ired"
-    }, "S\u0131f\u0131rla"), React.createElement(Confirm, {
+    }, React.createElement("p", {
+      className: "text-[15px] text-label2"
+    }, "Bu i\u015Flemler geri al\u0131namaz. \xD6nce yedek alman\u0131 \xF6neririz."), React.createElement(Confirm, {
       className: "btn w-full bg-fill text-ired",
       icon: "Trash2",
       label: "Kay\u0131tlar\u0131 Temizle (\xFCr\xFCnler ve ekip kals\u0131n)",
@@ -4151,7 +4229,7 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
       className: "btn w-full bg-fill text-ired",
       icon: "Wand2",
       label: "Kurulumu Ba\u015Ftan Yap",
-      ask: "Her \u015Fey silinip kurulum sihirbaz\u0131 a\xE7\u0131ls\u0131n m\u0131?",
+      ask: "Her \u015Fey silinip kurulum a\xE7\u0131ls\u0131n m\u0131?",
       onYes: () => setAll(emptyDb())
     }), React.createElement(Confirm, {
       className: "btn w-full bg-fill text-tint",
@@ -4163,12 +4241,13 @@ function _extends() { _extends = Object.assign ? Object.assign.bind() : function
         setAll(d);
         setS(d.settings);
         toast('Örnek veriler yüklendi');
+        setPage(null);
       }
     })));
   }
   const TABS = {
-    isveren: [['rapor', 'Günlük Rapor', 'LayoutDashboard'], ['isler', 'İşler', 'ClipboardList'], ['borc', 'Borç Defteri', 'BookOpen'], ['stok', 'Stok & Sipariş', 'Boxes'], ['ayarlar', 'Ayarlar', 'Settings']],
-    usta: [['isler', 'İşlerim', 'ClipboardList'], ['hesap', 'Hesapla', 'Calculator'], ['stok', 'Stok & Sipariş', 'Boxes']]
+    isveren: [['rapor', 'Özet', 'LayoutDashboard'], ['isler', 'İşler', 'ClipboardList'], ['borc', 'Borçlar', 'BookOpen'], ['stok', 'Stok', 'Boxes'], ['ayarlar', 'Ayarlar', 'Settings']],
+    usta: [['isler', 'İşlerim', 'ClipboardList'], ['hesap', 'Hesapla', 'Calculator'], ['stok', 'Stok', 'Boxes']]
   };
   function App() {
     const [db, setDb] = useState(load);
