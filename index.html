@@ -2,54 +2,66 @@
 <html lang="tr"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1f3a">
+<meta name="theme-color" content="#f9f9fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Atölye Defteri">
 <title>Atölye Defteri</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.1"></script>
 <script>
-tailwind.config={theme:{extend:{colors:{navy:'#0b1f3a',ant:'#23272e',ground:'#eceef1'},fontFamily:{sans:['Barlow','Segoe UI','Roboto','sans-serif'],cond:['"Barlow Condensed"','Barlow','sans-serif']}}}}
+tailwind.config={theme:{extend:{colors:{tint:'#007aff',ired:'#ff3b30',igreen:'#34c759',igreenT:'#1f8a3b',iorange:'#ff9500',iorangeT:'#c45500',label:'#1c1c1e',label2:'#6e6e73',sep:'#d8d8dc',fill:'#ececf0',grouped:'#f2f2f7'},
+ fontFamily:{sans:['-apple-system','BlinkMacSystemFont','"SF Pro Text"','Inter','"Segoe UI"','Roboto','sans-serif'],cond:['-apple-system','BlinkMacSystemFont','"SF Pro Display"','Inter','"Segoe UI"','sans-serif']}}}}
 </script>
 <style>
-/* VOICE work, sanayi esnafı; yüksek kontrast, atölye ışığında okunur
-   IDEA dükkan tezgâhındaki iş defteri: girişte rol seçimi, patron rapor okur, usta işini yapar
-   PICTURE işverende günlük rapor panosu, ustada iş kartları ve hesap sonucu
-   COLOUR açık gri zemin, beyaz kartlar, lacivert (işveren) / antrasit (usta) bant, kırmızı borç, yeşil ödeme, turuncu stok
-   TYPE Barlow Condensed 700 başlık + Barlow metin
-   LAYOUT tek sütun, max 760px, sabit alt gezinme; giriş ekranı tam ekran iki büyük kart */
+/* VOICE work, sanayi esnafı; Apple iOS arayüz dili: sade, ferah, net
+   IDEA iPhone'un kendi uygulamaları gibi: gruplu listeler, büyük başlık, buzlu cam çubuklar, Anımsatıcılar tipi iş tikleri
+   PICTURE işverende günlük rapor kartları, ustada iş listesi ve koyu hesap sonucu kartı
+   COLOUR iOS gruplu gri zemin #f2f2f7, beyaz kartlar, sistem mavisi işlem rengi, kırmızı borç/acil, yeşil ödeme, turuncu stok
+   TYPE SF Pro (Apple cihazlarda), diğerlerinde Inter
+   LAYOUT tek sütun, max 760px, üstte buzlu gezinme çubuğu, altta buzlu sekme çubuğu */
 :root{color-scheme:light}
-html,body{background:#eceef1;color:#0b1f3a}
-body{font-family:Barlow,'Segoe UI',sans-serif;font-size:16px;overflow-x:clip}
+html,body{background:#f2f2f7;color:#1c1c1e}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,'Segoe UI',Roboto,sans-serif;font-size:16px;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;letter-spacing:-.01em}
 *{box-sizing:border-box;min-width:0}
 .gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .nav{padding-bottom:env(safe-area-inset-bottom,0px)}
+.glass{background:rgba(249,249,251,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 .tnum{font-variant-numeric:tabular-nums}
 .nw{white-space:nowrap}
 input,select,textarea{font-size:16px}
-.field{width:100%;min-height:48px;border:2px solid #b8bfca;border-radius:10px;padding:8px 12px;background:#fff;color:#0b1f3a}
-.field:focus{outline:none;border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.2)}
-.btn{min-height:48px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;transition:transform .05s,filter .1s;text-align:center}
-.btn:active{transform:translateY(1px);filter:brightness(.92)}
-.btn:focus-visible,.chip:focus-visible,.tile:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
-.chip{min-height:44px;border-radius:999px;padding:0 14px;font-weight:600;border:2px solid #b8bfca;background:#fff}
-.chip[aria-pressed=true]{background:#0b1f3a;color:#fff;border-color:#0b1f3a}
-.lbl{display:block;font-weight:600;font-size:14px;margin-bottom:4px;color:#2b2f36}
+.field{width:100%;min-height:44px;border:0;border-radius:10px;padding:10px 12px;background:#f2f2f7;color:#1c1c1e;-webkit-appearance:none;appearance:none}
+select.field{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238e8e93' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+.field::placeholder{color:#a1a1a8}
+.field:focus{outline:none;box-shadow:0 0 0 3px rgba(0,122,255,.35);background:#fff}
+.btn{min-height:50px;border-radius:12px;font-weight:600;font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;transition:opacity .12s,transform .12s;text-align:center;letter-spacing:-.02em}
+.btn:active{opacity:.7;transform:scale(.985)}
+.btn:disabled{opacity:.35}
+.btn:focus-visible,.chip:focus-visible,.tile:focus-visible,.seg button:focus-visible{outline:3px solid rgba(0,122,255,.5);outline-offset:2px}
+.chip{min-height:36px;border-radius:999px;padding:0 14px;font-weight:600;font-size:15px;background:#e9e9ee;color:#1c1c1e;white-space:nowrap}
+.chip[aria-pressed=true]{background:#007aff;color:#fff}
+.seg{display:flex;background:#e3e3e8;border-radius:10px;padding:3px;gap:2px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;min-height:36px;padding:0 12px;border-radius:8px;font-weight:600;font-size:15px;color:#1c1c1e;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.lbl{display:block;font-weight:500;font-size:13px;margin-bottom:5px;color:#6e6e73;text-transform:none}
+.card{background:#fff;border-radius:16px}
 details>summary{cursor:pointer;list-style:none}
 details>summary::-webkit-details-marker{display:none}
-.sw{width:52px;height:30px;border-radius:999px;background:#b8bfca;position:relative;flex:none;transition:background .15s}
-.sw[aria-checked=true]{background:#0f7b3f}
-.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
-.sw[aria-checked=true]::after{left:25px}
-.key{height:64px;border-radius:14px;background:#fff;color:#0b1f3a;font:700 28px Barlow,sans-serif}
-.key:active{background:#dbe3f0}
-@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.sw{width:51px;height:31px;border-radius:999px;background:#e9e9ea;position:relative;flex:none;transition:background .2s}
+.sw[aria-checked=true]{background:#34c759}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:left .2s}
+.sw[aria-checked=true]::after{left:22px}
+.key{width:78px;height:78px;border-radius:50%;background:rgba(255,255,255,.9);color:#1c1c1e;font-size:34px;font-weight:400;display:grid;place-items:center;justify-self:center;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.key:active{background:#d1d1d6}
+.check{width:28px;height:28px;border-radius:50%;border:2px solid #c7c7cc;flex:none;display:grid;place-items:center;transition:background .15s,border-color .15s}
+.check:hover{border-color:#007aff}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 .shake{animation:shake .35s}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
